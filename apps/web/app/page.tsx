@@ -1,9 +1,8 @@
 "use client";
 import initialWorlds from "./worlds.json";
 import { useState, useEffect, FormEvent } from "react";
-import dynamic from "next/dynamic";
+import { Artwork, useEffects } from "./Artwork";
 import { Scissors, SunMoon, MapPin, ArrowUpRight } from "lucide-react";
-import { motion } from "motion/react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -19,10 +18,7 @@ import {
   type World,
   type Place,
 } from "./Local";
-import { useReducedMotion } from "motion/react";
-const City = dynamic(() => import("./City"), { ssr: false });
 import { db } from "./client";
-const Pole = dynamic(() => import("./Pole"), { ssr: false });
 type Shop = {
   id: string;
   name: string;
@@ -105,7 +101,6 @@ function App() {
   const [uid, user] = useState(""),
     [tab, go] = useState(0),
     [light, theme] = useState(false),
-    [art, show] = useState(false),
     [msg, say] = useState(""),
     [busy, wait] = useState(false),
     [search, find] = useState(""),
@@ -118,11 +113,6 @@ function App() {
     [fav, filter] = useState(false);
   useEffect(() => {
     theme(localStorage.theme === "light");
-    show(
-      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-        navigator.hardwareConcurrency >= 4 &&
-        !!document.createElement("canvas").getContext("webgl2"),
-    );
     const auth = db?.auth.onAuthStateChange((_, s) => {
       user(s?.user.id || "");
     });
@@ -153,7 +143,7 @@ function App() {
   const [world, setWorld] = useState("all"),
     [type, setType] = useState(""),
     [newWorld, setNew] = useState("beauty");
-  const reduced = useReducedMotion();
+  const mode = useEffects();
   const worlds = useRows<World>("worlds", uid),
     places = useRows<Place>("places", uid);
   const active = (worlds.data ?? initialWorlds)
@@ -162,8 +152,6 @@ function App() {
   const current = active.find((w) => w.code === world);
   const barber = world === "beauty" && type === "Barbería";
   const color = barber ? "#B8F64A" : current?.color || "#B8F64A";
-  const artIcon = icons[world] || MapPin;
-  const SymbolIcon = world === "all" ? MapPin : artIcon;
   const cities = (places.data || []).filter((p) => p.enabled);
   useEffect(() => {
     if (localStorage.municipio !== undefined) locate(localStorage.municipio);
@@ -423,7 +411,15 @@ function App() {
   );
   return (
     <main
-      style={{ "--lime": color } as React.CSSProperties}
+      data-effects={mode}
+      style={
+        {
+          "--lime":
+            shop && !barber
+              ? active.find((w) => w.code === shop.world)?.color || color
+              : color,
+        } as React.CSSProperties
+      }
       className={light ? "light" : ""}
     >
       <header>
@@ -487,6 +483,11 @@ function App() {
               return (
                 <button
                   key={w.code}
+                  style={
+                    {
+                      "--sector": "color" in w ? w.color : "#B8F64A",
+                    } as React.CSSProperties
+                  }
                   aria-pressed={world === w.code}
                   onClick={(e) => {
                     setWorld(w.code);
@@ -496,16 +497,10 @@ function App() {
                     e.currentTarget.scrollIntoView({
                       block: "nearest",
                       inline: "nearest",
-                      behavior: reduced ? "auto" : "smooth",
+                      behavior: mode !== "full" ? "auto" : "smooth",
                     });
                   }}
                 >
-                  {world === w.code && (
-                    <motion.span
-                      layoutId="selection"
-                      transition={{ duration: reduced ? 0 : 0.24 }}
-                    />
-                  )}
                   <Icon size={19} />
                   {w.name}
                 </button>
@@ -513,7 +508,7 @@ function App() {
             })}
           </div>
           {current && (
-            <div className="kinds">
+            <div className="kinds" key={world}>
               <button aria-pressed={!type} onClick={() => setType("")}>
                 Todos
               </button>
@@ -542,48 +537,45 @@ function App() {
         </aside>
       )}
       {tab === 0 && !shop && (
-        <motion.div
-          className="hero"
-          key={world + type}
-          initial={reduced ? false : { opacity: 0.35, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <div>
-            <small>
-              <MapPin className="inline" size={16} />{" "}
-              {barber ? "BarberGo" : city || "República Dominicana"} ·{" "}
-              {current?.name || "CercaGo"}
-            </small>
-            {barber ? (
-              <h1>
-                Tu estilo.
-                <br />
-                Tu barbero.
-                <br />
-                <strong>Tu tiempo.</strong>
-              </h1>
-            ) : current ? (
-              <h1>
-                {type || current.name}
-                <br />
-                <strong>cerca de ti.</strong>
-              </h1>
-            ) : (
-              <h1>
-                Tu ciudad.
-                <br />
-                Tu mundo.
-                <br />
-                <strong>Una sola aplicación.</strong>
-              </h1>
-            )}
-            <p>
-              {barber
-                ? "Elige tu barbero y reserva tu próximo corte."
-                : world === "community"
-                  ? "Consulta noticias, empleos y anuncios de tu municipio."
-                  : "Descubre negocios, compra productos y reserva servicios en tu municipio."}
-            </p>
+        <div className="hero">
+          <div className="copy">
+            <div key={world + type} className="headline" aria-live="polite">
+              <small>
+                <MapPin className="inline" size={16} />{" "}
+                {barber ? "BarberGo" : city || "República Dominicana"} ·{" "}
+                {current?.name || "CercaGo"}
+              </small>
+              {barber ? (
+                <h1>
+                  Tu estilo.
+                  <br />
+                  Tu barbero.
+                  <br />
+                  <strong>Tu tiempo.</strong>
+                </h1>
+              ) : current ? (
+                <h1>
+                  {type || current.name}
+                  <br />
+                  <strong>cerca de ti.</strong>
+                </h1>
+              ) : (
+                <h1>
+                  Tu ciudad.
+                  <br />
+                  Tu mundo.
+                  <br />
+                  <strong>Una sola aplicación.</strong>
+                </h1>
+              )}
+              <p>
+                {barber
+                  ? "Elige tu barbero y reserva tu próximo corte."
+                  : world === "community"
+                    ? "Consulta noticias, empleos y anuncios de tu municipio."
+                    : "Descubre negocios, compra productos y reserva servicios en tu municipio."}
+              </p>
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -618,20 +610,14 @@ function App() {
               </button>
             </form>
           </div>
-          <div className="art" aria-hidden>
-            {art ? (
-              barber ? (
-                <Pole />
-              ) : (
-                <City accent={color} />
-              )
-            ) : (
-              <div className="fallback">
-                <SymbolIcon size="65%" strokeWidth={0.9} />
-              </div>
-            )}
-          </div>
-        </motion.div>
+          <Artwork
+            world={world}
+            type={type}
+            accent={color}
+            full={mode === "full"}
+            barber={barber}
+          />
+        </div>
       )}
       {!db && (
         <aside>
@@ -648,7 +634,7 @@ function App() {
       {tab >= 2 && !uid ? (
         login
       ) : tab === 0 && !shop ? (
-        <section id="results">
+        <section id="results" key={world + type}>
           {world === "community" && <News uid={uid} city={city} />}
           <div className="row">
             <h2>
@@ -663,14 +649,28 @@ function App() {
           </div>
           <div className="tiles">
             {visible.map((s) => (
-              <article key={s.id}>
+              <article
+                key={s.id}
+                style={
+                  {
+                    "--sector":
+                      active.find((w) => w.code === s.world)?.color || color,
+                  } as React.CSSProperties
+                }
+              >
                 <small>
                   {s.specialty} · {s.city}
                 </small>
                 <h3>{s.name}</h3>
                 <p>{s.address}</p>
-                <button className="primary" onClick={() => choose(s.id)}>
-                  Ver negocio
+                <button
+                  className="primary"
+                  onClick={() => {
+                    choose(s.id);
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  Ver negocio <ArrowUpRight className="inline" size={17} />
                 </button>
               </article>
             ))}
@@ -687,7 +687,7 @@ function App() {
           </aside>
         </section>
       ) : tab === 0 && shop ? (
-        <section>
+        <section className="shop" key={shop.id}>
           <button onClick={() => navigate(0)}>← Volver</button>
           <h2>{shop.name}</h2>
           <small>{shop.specialty}</small>
@@ -858,7 +858,9 @@ function App() {
         </section>
       ) : tab === 1 ? (
         <>
-          <h2>Tienda</h2>
+          <h2 key={world + type} className="storeTitle">
+            Tienda
+          </h2>
           <p>Recoge y paga en el negocio.</p>
           <div className="tiles">
             {items

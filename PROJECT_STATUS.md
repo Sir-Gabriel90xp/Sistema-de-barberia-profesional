@@ -11,3 +11,11 @@ Se creó un proyecto Supabase independiente con Auth, PostgreSQL y cuatro migrac
 Las pruebas locales de PostgreSQL cubren las operaciones y la invitación de un solo uso. La web compiló y Expo exportó recursos para Android e iOS. Se corrigieron una referencia inválida en el trigger de acceso y la compresión de las categorías en móvil. El despliegue utiliza la infraestructura existente de BarberGo.
 
 La PWA ofrece instalación mediante manifiesto y una página sin conexión. Falta confirmar la instalación en teléfonos. La sesión y el enlace de correo del primer administrador aún requieren validación. Las exportaciones móviles no son instaladores. Los módulos y límites pendientes se detallan en ROADMAP.md y SECURITY.md.
+
+## Transiciones adaptativas de CercaGo web
+
+Los ocho sectores usan controles con su color, insignias y transiciones de entrada. El brillo de los títulos y el reflejo de los botones adaptan ShinyText y GlareHover de React Bits (ver REACT_BITS_LICENSE.md). La ciudad y el poste de BarberGo comparten un lienzo que pausa su renderizado fuera de pantalla. La franja del poste usa una sola geometría.
+
+La vista ligera usa SVG y CSS sin cargar la escena 3D en pantallas pequeñas, dispositivos táctiles sin puntero preciso, ahorro de datos, menos de cuatro núcleos o memoria reportada inferior a 4 GB. La preferencia de movimiento reducido desactiva las animaciones.
+
+Verificación local sin credenciales de Supabase: compilación de producción y siete pruebas Playwright en Chromium aprobadas. Se simuló una memoria declarada de 2 GB y se verificó la ausencia de lienzos en los ocho sectores. Se comprobó también la reutilización del lienzo en escritorio. Queda por medir el rendimiento en hardware físico de 2 GB.

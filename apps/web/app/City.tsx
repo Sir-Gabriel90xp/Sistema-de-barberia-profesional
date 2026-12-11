@@ -1,5 +1,6 @@
+import Pole from "./Pole";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { useRef, useLayoutEffect, type ReactNode } from "react";
 import type { Group } from "three";
 function Scene({ accent }: { accent: string }) {
   const stage = useRef<Group>(null),
@@ -75,13 +76,57 @@ function Scene({ accent }: { accent: string }) {
     </group>
   );
 }
-export default function City({ accent }: { accent: string }) {
+function Arrival({
+  destination,
+  children,
+}: {
+  destination: string;
+  children: ReactNode;
+}) {
+  const rig = useRef<Group>(null);
+  const elapsed = useRef(0);
+  useLayoutEffect(() => {
+    elapsed.current = 0;
+  }, [destination]);
+  useFrame((_, delta) => {
+    if (!rig.current || elapsed.current >= 0.65) return;
+    elapsed.current = Math.min(0.65, elapsed.current + Math.min(delta, 0.05));
+    const remaining = 1 - elapsed.current / 0.65;
+    rig.current.rotation.y = -Math.PI * remaining ** 3;
+    rig.current.scale.setScalar(1 - 0.36 * remaining ** 3);
+  });
+  return <group ref={rig}>{children}</group>;
+}
+
+export default function City({
+  destination,
+  accent,
+  barber,
+  running,
+}: {
+  accent: string;
+  barber: boolean;
+  running: boolean;
+  destination: string;
+}) {
   return (
-    <Canvas camera={{ position: [0, 0, 7], fov: 41 }} dpr={[1, 1.4]}>
+    <Canvas
+      frameloop={running ? "always" : "never"}
+      camera={{ position: [0, 0, 7], fov: 41 }}
+      dpr={[1, 1.25]}
+    >
       <ambientLight intensity={1.35} />
       <directionalLight position={[-3, 6, 5]} intensity={2.5} />
       <pointLight position={[2, 3, 2]} color={accent} intensity={18} />
-      <Scene accent={accent} />
+      <Arrival destination={destination}>
+        {barber ? (
+          <group scale={1.15}>
+            <Pole />
+          </group>
+        ) : (
+          <Scene accent={accent} />
+        )}
+      </Arrival>
     </Canvas>
   );
 }

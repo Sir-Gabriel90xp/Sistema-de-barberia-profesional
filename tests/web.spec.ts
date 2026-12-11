@@ -55,3 +55,54 @@ test("Manifiesto e iconos instalables", async ({ request }) => {
   for (const icon of m.icons)
     expect((await request.get(base + icon.src)).ok()).toBeTruthy();
 });
+
+test("2 GB con ocho núcleos mantiene la vista ligera en los ocho sectores", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "deviceMemory", { value: 2 });
+    Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
+  });
+  await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+  const buttons = page.locator(".worlds button");
+  await expect(buttons).toHaveCount(9);
+  for (let i = 1; i <= 8; i++) {
+    await buttons.nth(i).click();
+    await expect(buttons.nth(i)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("main")).toHaveAttribute("data-effects", "lite");
+    await expect(page.locator(".medallion")).toBeVisible();
+    await expect(page.locator("canvas")).toHaveCount(0);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("main")).toHaveAttribute("data-effects", "still");
+  await buttons.first().click();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test("La ciudad y BarberGo comparten el lienzo 3D", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "deviceMemory", { value: 8 });
+    Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
+  });
+  await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+  test.skip(
+    !(await page.evaluate(
+      () => !!document.createElement("canvas").getContext("webgl2"),
+    )),
+    "WebGL 2 no disponible",
+  );
+  const scene = page.locator(".art canvas");
+  await expect(scene).toBeVisible();
+  const first = await scene.elementHandle();
+  for (const name of ["Comida", "Belleza", "Barbería", "Motor"]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(scene).toBeVisible();
+    expect(
+      await scene.evaluate((node, original) => node === original, first),
+    ).toBe(true);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(scene).toHaveCount(0);
+});

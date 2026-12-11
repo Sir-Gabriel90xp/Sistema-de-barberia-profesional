@@ -1,7 +1,21 @@
-import { Canvas, useFrame } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
-function Model() {
+import { CatmullRomCurve3, Vector3 } from "three";
+
+// One continuous stripe instead of 240 separate meshes.
+const stripe = new CatmullRomCurve3(
+  Array.from(
+    { length: 241 },
+    (_, j) =>
+      new Vector3(
+        0.59 * Math.cos(j / 10),
+        j / 80 - 1.5,
+        0.59 * Math.sin(j / 10),
+      ),
+  ),
+);
+export default function Pole() {
   const ref = useRef<Group>(null);
   useFrame(({ clock, pointer }) => {
     if (ref.current) {
@@ -16,23 +30,10 @@ function Model() {
           <cylinderGeometry args={[0.59, 0.59, 2.5, 80]} />
           <meshStandardMaterial color="#161916" />
         </mesh>
-        {Array.from({ length: 240 }, (_, j) => {
-          const a = j * 0.1;
-          return (
-            <mesh
-              key={j}
-              position={[
-                0.589 * Math.cos(a),
-                j / 80 - 1.5,
-                0.589 * Math.sin(a),
-              ]}
-              rotation={[0, -a, 0]}
-            >
-              <boxGeometry args={[0.012, 0.34, 0.064]} />
-              <meshStandardMaterial color="#b8f64a" />
-            </mesh>
-          );
-        })}
+        <mesh>
+          <tubeGeometry args={[stripe, 192, 0.104, 8, false]} />
+          <meshStandardMaterial color="#b8f64a" />
+        </mesh>
         {[-1, 1].map((sign) => (
           <group key={sign} position={[0, sign * 1.45, 0]}>
             <mesh scale={[1, 0.66, 1]}>
@@ -57,15 +58,5 @@ function Model() {
         ))}
       </group>
     </group>
-  );
-}
-export default function Pole() {
-  return (
-    <Canvas camera={{ position: [0, 0, 6], fov: 41 }} dpr={[1, 1.5]}>
-      <ambientLight intensity={0.67} />
-      <directionalLight position={[4, 6, 4]} intensity={3} />
-      <pointLight position={[-3, 2, 1]} intensity={37} color="#bbff55" />
-      <Model />
-    </Canvas>
   );
 }
