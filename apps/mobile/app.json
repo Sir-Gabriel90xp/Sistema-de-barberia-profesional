@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "BarberGo",
+    "name": "CercaGo",
     "slug": "barbergo-do",
     "scheme": "barbergo",
     "plugins": ["expo-router", "expo-secure-store"],

@@ -58,6 +58,11 @@ function Action({ label, run }: { label: string; run: () => void }) {
   );
 }
 export default function Index() {
+  const [categories, setCategories] = useState<
+      { code: string; name: string }[]
+    >([]),
+    [sector, setSector] = useState(""),
+    [city, setCity] = useState("Bayaguana");
   const [email, E] = useState(""),
     [password, P] = useState(""),
     [uid, U] = useState(""),
@@ -71,6 +76,8 @@ export default function Index() {
         id: string;
         name: string;
         address: string;
+        world: string;
+        specialty: string;
         city: string;
         items: { id: string; name: string; minutes: number; price: number }[];
         staff: { id: string; name: string }[];
@@ -87,10 +94,16 @@ export default function Index() {
     >([]);
   async function load() {
     if (!db) return;
+    const categories = await db
+      .from("worlds")
+      .select("code,name")
+      .eq("enabled", true)
+      .order("rank");
+    if (categories.data) setCategories(categories.data);
     const r = await db
       .from("shops")
       .select(
-        "id,name,address,city,items(id,name,minutes,price),staff(id,name)",
+        "id,name,address,city,world,specialty,items(id,name,minutes,price),staff(id,name)",
       );
     if (r.error) Alert.alert(r.error.message);
     else H(r.data);
@@ -128,7 +141,7 @@ export default function Index() {
       style={{ backgroundColor: "#101110" }}
       contentContainerStyle={{ padding: 20, paddingBottom: 70 }}
     >
-      <Text style={style.title}>Tu estilo. Tu barbero. Tu tiempo.</Text>
+      <Text style={style.title}>Tu ciudad. Tu mundo. Una sola aplicación.</Text>
       {!db ? (
         <Text style={style.card}>Falta conectar Supabase.</Text>
       ) : (
@@ -188,60 +201,86 @@ export default function Index() {
               S([]);
             }}
           />
-          {shops.map((s) => (
-            <View key={s.id} style={style.card}>
-              <Text style={style.title}>{s.name}</Text>
-              <Text style={{ color: "white" }}>
-                {s.city} · {s.address}
-              </Text>
-              {s.items.map((i) => (
-                <View key={i.id}>
-                  <Text style={style.card}>
-                    {i.name} · RD$ {i.price}
-                  </Text>
-                  <Action
-                    label={i.minutes ? "Tomar turno" : "Pedir una unidad"}
-                    run={() => book(i.id)}
-                  />
-                  {i.minutes > 0 &&
-                    s.staff.map((w) => (
-                      <View key={w.id}>
-                        <Action
-                          label={"Consultar horas con " + w.name}
-                          run={async () => {
-                            const c = { service: i.id, worker: w.id };
-                            const r = await db.rpc("slots", { ...c, day });
-                            C(c);
-                            S(
-                              r.data?.map((x: { slot: string }) => x.slot) ||
-                                [],
-                            );
-                            if (!r.data?.length)
-                              Alert.alert(
-                                r.error?.message || "Sin disponibilidad",
+          <TextInput
+            placeholder="Municipio"
+            placeholderTextColor="#aaa"
+            style={style.card}
+            value={city}
+            onChangeText={setCity}
+          />
+          <ScrollView horizontal>
+            {[{ name: "Todo", code: "" }, ...categories].map((x) => (
+              <Pressable
+                key={x.code}
+                style={sector === x.code ? style.button : style.card}
+                onPress={() => setSector(x.code)}
+              >
+                <Text style={{ color: sector === x.code ? "black" : "white" }}>
+                  {x.name}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          {shops
+            .filter(
+              (s) =>
+                (!sector || s.world === sector) &&
+                s.city.toLowerCase().includes(city.toLowerCase()),
+            )
+            .map((s) => (
+              <View key={s.id} style={style.card}>
+                <Text style={style.title}>{s.name}</Text>
+                <Text style={{ color: "white" }}>
+                  {s.specialty} · {s.city} · {s.address}
+                </Text>
+                {s.items.map((i) => (
+                  <View key={i.id}>
+                    <Text style={style.card}>
+                      {i.name} · RD$ {i.price}
+                    </Text>
+                    <Action
+                      label={i.minutes ? "Tomar turno" : "Pedir una unidad"}
+                      run={() => book(i.id)}
+                    />
+                    {i.minutes > 0 &&
+                      s.staff.map((w) => (
+                        <View key={w.id}>
+                          <Action
+                            label={"Consultar horas con " + w.name}
+                            run={async () => {
+                              const c = { service: i.id, worker: w.id };
+                              const r = await db.rpc("slots", { ...c, day });
+                              C(c);
+                              S(
+                                r.data?.map((x: { slot: string }) => x.slot) ||
+                                  [],
                               );
-                          }}
-                        />
-                        {choice.service === i.id &&
-                          choice.worker === w.id &&
-                          slots.map((t) => (
-                            <Action
-                              key={t}
-                              label={
-                                "Reservar · " +
-                                new Date(t).toLocaleString("es-DO", {
-                                  timeZone: "America/Santo_Domingo",
-                                })
-                              }
-                              run={() => book(i.id, w.id, t)}
-                            />
-                          ))}
-                      </View>
-                    ))}
-                </View>
-              ))}
-            </View>
-          ))}
+                              if (!r.data?.length)
+                                Alert.alert(
+                                  r.error?.message || "Sin disponibilidad",
+                                );
+                            }}
+                          />
+                          {choice.service === i.id &&
+                            choice.worker === w.id &&
+                            slots.map((t) => (
+                              <Action
+                                key={t}
+                                label={
+                                  "Reservar · " +
+                                  new Date(t).toLocaleString("es-DO", {
+                                    timeZone: "America/Santo_Domingo",
+                                  })
+                                }
+                                run={() => book(i.id, w.id, t)}
+                              />
+                            ))}
+                        </View>
+                      ))}
+                  </View>
+                ))}
+              </View>
+            ))}
         </>
       )}
     </ScrollView>

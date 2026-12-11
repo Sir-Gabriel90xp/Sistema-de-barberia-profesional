@@ -254,3 +254,140 @@ nav {
     transition: none;
   }
 }
+.worlds,
+.kinds {
+  display: flex;
+  overflow-x: auto;
+  gap: 9px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+  padding: 20px 0 8px;
+}
+.worlds button,
+.kinds button {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  border-radius: 30px;
+  font-size: 14px;
+  padding: 12px 16px;
+}
+.worlds span {
+  position: absolute;
+  inset: 0;
+  background: var(--lime);
+  border-radius: inherit;
+  z-index: -1;
+}
+.worlds [aria-pressed="true"] {
+  color: #101110;
+}
+.kinds {
+  padding: 6px 0;
+}
+.kinds button {
+  padding: 9px 13px;
+  font-weight: 400;
+}
+.kinds [aria-pressed="true"] {
+  border-color: var(--lime);
+}
+.hero {
+  grid-template-columns: 60% 40%;
+  padding: 25px 0;
+}
+.hero h1 {
+  font-size: clamp(44px, 5.4vw, 77px);
+  overflow-wrap: anywhere;
+}
+.city {
+  width: 185px;
+}
+.art {
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--lime) 19%, transparent),
+    transparent 70%
+  );
+}
+.fallback {
+  color: var(--lime);
+}
+details {
+  border: 1px solid var(--edge);
+  padding: 16px;
+  border-radius: 15px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+details form {
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+  margin-top: 10px;
+}
+.tiles article {
+  transition: transform 0.25s;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tiles article:hover {
+    transform: perspective(800px) rotateX(2deg) translateY(-3px);
+  }
+}
+@media (max-width: 760px) {
+  .worlds {
+    padding-top: 13px;
+  }
+  .worlds button {
+    padding: 10px 14px;
+  }
+  .city {
+    width: 100%;
+  }
+  .hero h1 {
+    font-size: 9.2vw;
+    max-width: 69%;
+  }
+  .hero h1 strong {
+    font-size: 0.86em;
+  }
+  .hero .art {
+    width: 37%;
+    top: 28px;
+    right: -3%;
+    height: 155px;
+  }
+  .hero p {
+    font-size: 15px;
+  }
+  .hero form {
+    grid-template-columns: 1fr;
+  }
+  .hero form input {
+    width: 100%;
+  }
+  nav {
+    font-size: 13px;
+  }
+  h2 {
+    font-size: 26px;
+  }
+}
+@media (max-width: 760px) {
+  .hero h1 strong {
+    font-size: 0.77em;
+  }
+  .hero .art {
+    width: 35%;
+    right: -2%;
+  }
+  .hero h1 {
+    max-width: 65%;
+  }
+}

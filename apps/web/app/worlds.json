@@ -1,0 +1,116 @@
+[
+  {
+    "code": "food",
+    "name": "Comida",
+    "color": "#FF9962",
+    "rank": 1,
+    "enabled": true,
+    "types": [
+      "Restaurante",
+      "Cafetería",
+      "Pizzería",
+      "Repostería",
+      "Drinks",
+      "Bar",
+      "Comida rápida"
+    ]
+  },
+  {
+    "code": "market",
+    "name": "Comercios",
+    "color": "#54E4A4",
+    "rank": 2,
+    "enabled": true,
+    "types": [
+      "Colmado",
+      "Supermercado",
+      "Bodega",
+      "Minimarket",
+      "Planta de agua",
+      "Distribuidor"
+    ]
+  },
+  {
+    "code": "beauty",
+    "name": "Belleza",
+    "color": "#F3A7EF",
+    "rank": 3,
+    "enabled": true,
+    "types": ["Barbería", "Salón", "Uñas", "Maquillaje", "Spa", "Estética"]
+  },
+  {
+    "code": "motor",
+    "name": "Motor",
+    "color": "#78B8FF",
+    "rank": 4,
+    "enabled": true,
+    "types": [
+      "Gomera",
+      "Repuestos",
+      "Taller",
+      "Car wash",
+      "Lubricantes",
+      "Baterías",
+      "Grúa"
+    ]
+  },
+  {
+    "code": "home",
+    "name": "Hogar",
+    "color": "#FFD358",
+    "rank": 5,
+    "enabled": true,
+    "types": [
+      "Ferretería",
+      "Electricidad",
+      "Plomería",
+      "Limpieza",
+      "Construcción",
+      "Mantenimiento"
+    ]
+  },
+  {
+    "code": "shopping",
+    "name": "Shopping",
+    "color": "#BDA2FF",
+    "rank": 6,
+    "enabled": true,
+    "types": [
+      "Ropa",
+      "Zapatos",
+      "Tecnología",
+      "Accesorios",
+      "Perfumes",
+      "Regalos"
+    ]
+  },
+  {
+    "code": "fun",
+    "name": "Ocio",
+    "color": "#FF89BE",
+    "rank": 7,
+    "enabled": true,
+    "types": [
+      "Eventos",
+      "Entretenimiento",
+      "Locales",
+      "Excursiones",
+      "Actividades"
+    ]
+  },
+  {
+    "code": "community",
+    "name": "Comunidad",
+    "color": "#52E7DE",
+    "rank": 8,
+    "enabled": true,
+    "types": [
+      "Noticias",
+      "Empleos",
+      "Clasificados",
+      "Inmuebles",
+      "Anuncios",
+      "Actividades"
+    ]
+  }
+]

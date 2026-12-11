@@ -15,6 +15,9 @@ await root.query(
 await root.query(
   readFileSync("supabase/migrations/202612110002_operations.sql", "utf8"),
 );
+await root.query(
+  readFileSync("supabase/migrations/202612110003_city.sql", "utf8"),
+);
 async function actor() {
   const c = await pool.connect();
   const id = (
@@ -78,5 +81,35 @@ assert.equal((await a("select stock from items where id=$1", p))[0].stock, 4);
 console.log("OK: caja, directorio privado y reposición");
 console.log(
   "OK: acceso, reservas simultáneas, solapamiento, límites, pedidos, reposición y cola",
+);
+assert.equal((await a("select * from directory"))[0].specialty, "Barbería");
+await assert.rejects(a("select manage_shop($1,false,'Inicial')", s));
+await a("update accounts set role='admin'");
+assert.equal((await a("select is_admin() admin"))[0].admin, false);
+const [{ id: q }] = await a(
+  "insert into quotes(shop,details) values($1,'Servicio a domicilio') returning id",
+  s,
+);
+assert.equal((await b("select * from quotes")).length, 0);
+await assert.rejects(b("select answer_quote($1,'Cotizada',100)", q));
+await owner("select answer_quote($1,'Cotizada',200)", q);
+await a("select answer_quote($1,'Aceptada')", q);
+await assert.rejects(a("select answer_quote($1,'Rechazada')", q));
+const [{ id: food }] = await owner(
+  "insert into shops(name,city,address,phone,world,specialty) values('Prueba','Bayaguana','Calle 1','8090000000','food','Cafetería') returning id",
+);
+await root.query(
+  "update accounts set role='admin' where id=(select owner_id from shops limit 1)",
+);
+await owner("select manage_shop($1,false,'Inicial')", food);
+assert.equal((await a("select * from directory where id=$1", food)).length, 0);
+await root.query("set role anon");
+assert.equal((await root.query("select * from directory")).rows.length, 1);
+assert.equal(
+  (await root.query("select * from professionals")).rows[0].account,
+  null,
+);
+console.log(
+  "OK: categorías, cotización, administración, suspensión y navegación anónima",
 );
 process.exit(0);

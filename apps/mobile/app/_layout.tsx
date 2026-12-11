@@ -5,7 +5,7 @@ export default function Layout() {
       screenOptions={{
         headerStyle: { backgroundColor: "#101110" },
         headerTintColor: "#b8f64a",
-        title: "BarberGo",
+        title: "CercaGo",
       }}
     />
   );

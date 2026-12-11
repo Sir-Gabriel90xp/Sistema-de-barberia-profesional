@@ -1,4 +1,5 @@
 "use client";
+import initialWorlds from "./worlds.json";
 import { useState, useEffect, FormEvent } from "react";
 import dynamic from "next/dynamic";
 import { Scissors, SunMoon, MapPin, ArrowUpRight } from "lucide-react";
@@ -8,6 +9,18 @@ import {
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
+import {
+  Admin,
+  Request,
+  Quotes,
+  News,
+  useRows,
+  icons,
+  type World,
+  type Place,
+} from "./Local";
+import { useReducedMotion } from "motion/react";
+const City = dynamic(() => import("./City"), { ssr: false });
 import { db } from "./client";
 const Pole = dynamic(() => import("./Pole"), { ssr: false });
 type Shop = {
@@ -16,7 +29,11 @@ type Shop = {
   address: string;
   city: string;
   phone: string;
-  owner_id: string;
+  owner_id: string | null;
+  world: string;
+  specialty: string;
+  description: string | null;
+  enabled: boolean;
 };
 type Worker = {
   id: string;
@@ -133,6 +150,26 @@ function App() {
         "cash_receipts",
       ),
   });
+  const [world, setWorld] = useState("all"),
+    [type, setType] = useState(""),
+    [newWorld, setNew] = useState("beauty");
+  const reduced = useReducedMotion();
+  const worlds = useRows<World>("worlds", uid),
+    places = useRows<Place>("places", uid);
+  const active = (worlds.data ?? initialWorlds)
+    .filter((w) => w.enabled)
+    .sort((a, b) => a.rank - b.rank);
+  const current = active.find((w) => w.code === world);
+  const barber = world === "beauty" && type === "Barbería";
+  const color = barber ? "#B8F64A" : current?.color || "#B8F64A";
+  const artIcon = icons[world] || MapPin;
+  const SymbolIcon = world === "all" ? MapPin : artIcon;
+  const cities = (places.data || []).filter((p) => p.enabled);
+  useEffect(() => {
+    if (localStorage.municipio !== undefined) locate(localStorage.municipio);
+    if ("serviceWorker" in navigator)
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
   const catalog = useQuery({
     queryKey: ["catalog", uid],
     refetchInterval: 30000,
@@ -237,7 +274,11 @@ function App() {
           void run(
             async () => {
               const r = signup
-                ? await db!.auth.signUp({ email, password })
+                ? await db!.auth.signUp({
+                    email,
+                    password,
+                    options: { emailRedirectTo: window.location.origin },
+                  })
                 : await db!.auth.signInWithPassword({ email, password });
               if (r.data.session) navigate(0);
               return r;
@@ -365,19 +406,38 @@ function App() {
   }
   const visible = shops.filter(
     (s) =>
+      s.enabled &&
+      (!current || s.world === world) &&
+      (!type || s.specialty === type) &&
       (!fav || favorites.some((f) => f.shop === s.id)) &&
-      s.city.toLowerCase().includes(city.toLowerCase()) &&
-      [s.name, ...items.filter((i) => i.shop === s.id).map((i) => i.name)]
+      (!city || s.city === city) &&
+      [
+        s.name,
+        s.specialty,
+        s.description,
+        ...items.filter((i) => i.shop === s.id).map((i) => i.name),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
   return (
-    <main className={light ? "light" : ""}>
+    <main
+      style={{ "--lime": color } as React.CSSProperties}
+      className={light ? "light" : ""}
+    >
       <header>
-        <button className="logo" onClick={() => navigate(0)}>
-          <Scissors />
-          Barber<strong>Go</strong>
+        <button
+          className="logo"
+          onClick={() => {
+            setWorld("all");
+            setType("");
+            find("");
+            navigate(0);
+          }}
+        >
+          <MapPin />
+          Cerca<strong>Go</strong>
         </button>
         <nav>
           {tabs.map((t, j) => (
@@ -419,25 +479,111 @@ function App() {
           </button>
         </div>
       </header>
+      {tab < 2 && !shop && (
+        <>
+          <div className="worlds" role="group" aria-label="Mundos comerciales">
+            {[{ code: "all", name: "Todo" }, ...active].map((w) => {
+              const Icon = icons[w.code] || MapPin;
+              return (
+                <button
+                  key={w.code}
+                  aria-pressed={world === w.code}
+                  onClick={(e) => {
+                    setWorld(w.code);
+                    setType("");
+                    find("");
+                    filter(false);
+                    e.currentTarget.scrollIntoView({
+                      block: "nearest",
+                      inline: "nearest",
+                      behavior: reduced ? "auto" : "smooth",
+                    });
+                  }}
+                >
+                  {world === w.code && (
+                    <motion.span
+                      layoutId="selection"
+                      transition={{ duration: reduced ? 0 : 0.24 }}
+                    />
+                  )}
+                  <Icon size={19} />
+                  {w.name}
+                </button>
+              );
+            })}
+          </div>
+          {current && (
+            <div className="kinds">
+              <button aria-pressed={!type} onClick={() => setType("")}>
+                Todos
+              </button>
+              {current.types.map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={type === t}
+                  onClick={() => setType(t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
+          {worlds.error && (
+            <p>
+              No se pudo consultar la lista de categorías.{" "}
+              <button onClick={() => worlds.refetch()}>Reintentar</button>
+            </p>
+          )}
+        </>
+      )}
       {msg && (
         <aside role="status" className="sticky top-2 z-10">
           {msg} <button onClick={() => say("")}>Cerrar</button>
         </aside>
       )}
       {tab === 0 && !shop && (
-        <div className="hero">
-          <motion.div initial={{ opacity: 0.5 }} animate={{ opacity: 1 }}>
+        <motion.div
+          className="hero"
+          key={world + type}
+          initial={reduced ? false : { opacity: 0.35, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <div>
             <small>
-              <MapPin className="inline" size={16} /> República Dominicana
+              <MapPin className="inline" size={16} />{" "}
+              {barber ? "BarberGo" : city || "República Dominicana"} ·{" "}
+              {current?.name || "CercaGo"}
             </small>
-            <h1>
-              Tu estilo.
-              <br />
-              Tu barbero.
-              <br />
-              <strong>Tu tiempo.</strong>
-            </h1>
-            <p>Encuentra tu barbería, elige la hora y llega para tu corte.</p>
+            {barber ? (
+              <h1>
+                Tu estilo.
+                <br />
+                Tu barbero.
+                <br />
+                <strong>Tu tiempo.</strong>
+              </h1>
+            ) : current ? (
+              <h1>
+                {type || current.name}
+                <br />
+                <strong>cerca de ti.</strong>
+              </h1>
+            ) : (
+              <h1>
+                Tu ciudad.
+                <br />
+                Tu mundo.
+                <br />
+                <strong>Una sola aplicación.</strong>
+              </h1>
+            )}
+            <p>
+              {barber
+                ? "Elige tu barbero y reserva tu próximo corte."
+                : world === "community"
+                  ? "Consulta noticias, empleos y anuncios de tu municipio."
+                  : "Descubre negocios, compra productos y reserva servicios en tu municipio."}
+            </p>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -445,32 +591,47 @@ function App() {
               }}
             >
               <input
-                aria-label="Barbería o servicio"
-                placeholder="Barbería o servicio"
+                aria-label="Negocio, producto o servicio"
+                placeholder="Negocio, producto o servicio"
                 value={search}
                 onChange={(e) => find(e.target.value)}
               />
-              <input
+              <select
+                className="city"
                 aria-label="Municipio"
                 value={city}
-                placeholder="Todos los municipios"
-                onChange={(e) => locate(e.target.value)}
-              />
+                onChange={(e) => {
+                  locate(e.target.value);
+                  localStorage.municipio = e.target.value;
+                }}
+              >
+                <option value="">Todos los municipios</option>
+                {city && !cities.some((c) => c.name === city) && (
+                  <option>{city}</option>
+                )}
+                {cities.map((c) => (
+                  <option key={c.name}>{c.name}</option>
+                ))}
+              </select>
               <button className="primary">
                 Buscar <ArrowUpRight className="inline" size={18} />
               </button>
             </form>
-          </motion.div>
+          </div>
           <div className="art" aria-hidden>
             {art ? (
-              <Pole />
+              barber ? (
+                <Pole />
+              ) : (
+                <City accent={color} />
+              )
             ) : (
               <div className="fallback">
-                <Scissors size="65%" strokeWidth={0.9} />
+                <SymbolIcon size="65%" strokeWidth={0.9} />
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
       {!db && (
         <aside>
@@ -488,8 +649,12 @@ function App() {
         login
       ) : tab === 0 && !shop ? (
         <section id="results">
+          {world === "community" && <News uid={uid} city={city} />}
           <div className="row">
-            <h2>Barberías {city && "en " + city}</h2>
+            <h2>
+              {barber ? "Barberías" : current?.name || "Negocios"}{" "}
+              {city && "en " + city}
+            </h2>
             {uid && (
               <button onClick={() => filter(!fav)}>
                 {fav ? "Ver todas" : "Favoritas"}
@@ -499,11 +664,13 @@ function App() {
           <div className="tiles">
             {visible.map((s) => (
               <article key={s.id}>
-                <small>{s.city}</small>
+                <small>
+                  {s.specialty} · {s.city}
+                </small>
                 <h3>{s.name}</h3>
                 <p>{s.address}</p>
                 <button className="primary" onClick={() => choose(s.id)}>
-                  Ver servicios
+                  Ver negocio
                 </button>
               </article>
             ))}
@@ -515,14 +682,44 @@ function App() {
             </p>
           )}
           <aside className="row">
-            <h3>¿Tienes una barbería?</h3>
-            <button onClick={() => navigate(3)}>Registrar mi negocio ↗</button>
+            <h3>¿Tienes un negocio?</h3>
+            <button onClick={() => navigate(3)}>Registrar mi negocio</button>
           </aside>
         </section>
       ) : tab === 0 && shop ? (
         <section>
           <button onClick={() => navigate(0)}>← Volver</button>
           <h2>{shop.name}</h2>
+          <small>{shop.specialty}</small>
+          <p>{shop.description}</p>
+          {uid ? (
+            <Request shop={shop.id} />
+          ) : (
+            <button onClick={() => navigate(4)}>
+              Entrar para solicitar cotización
+            </button>
+          )}
+          <div className="tiles">
+            {items
+              .filter((i) => i.shop === selected && !i.minutes)
+              .map((i) => (
+                <article key={i.id}>
+                  <h3>{i.name}</h3>
+                  <p>
+                    {currency(i.price)} · {i.stock} disponibles
+                  </p>
+                  {i.stock > 0 && (
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() => submit(i.id)}
+                    >
+                      Pedir una unidad · Pago en local
+                    </button>
+                  )}
+                </article>
+              ))}
+          </div>
           <p>
             {shop.address}, {shop.city} ·{" "}
             <a href={"tel:" + shop.phone}>{shop.phone}</a> · En espera{" "}
@@ -583,7 +780,7 @@ function App() {
                 }}
               >
                 <label>
-                  Barbero
+                  Profesional
                   <select
                     value={worker}
                     required
@@ -662,10 +859,10 @@ function App() {
       ) : tab === 1 ? (
         <>
           <h2>Tienda</h2>
-          <p>Recoge y paga en la barbería.</p>
+          <p>Recoge y paga en el negocio.</p>
           <div className="tiles">
             {items
-              .filter((i) => !i.minutes)
+              .filter((i) => !i.minutes && visible.some((s) => s.id === i.shop))
               .map((i) => (
                 <article key={i.id}>
                   <h3>{i.name}</h3>
@@ -698,18 +895,26 @@ function App() {
                 </article>
               ))}
           </div>
-          {db && !items.some((i) => !i.minutes) && (
-            <p>Todavía no hay productos publicados.</p>
-          )}
+          {db &&
+            !items.some(
+              (i) => !i.minutes && visible.some((s) => s.id === i.shop),
+            ) && <p>Todavía no hay productos publicados.</p>}
         </>
       ) : tab === 2 ? (
         <>
           <h2>Mi actividad</h2>
+          <Quotes uid={uid} shops={shops} />
           {activity()}
         </>
       ) : (
         <>
           <h2>Mi negocio</h2>
+          <Admin
+            uid={uid}
+            shops={shops}
+            worlds={worlds.data || []}
+            places={places.data || []}
+          />
           <p>Tu identificador para unirte a un equipo · {uid}</p>
           {shops
             .filter(
@@ -897,27 +1102,66 @@ function App() {
                       </form>
                     </aside>
                   ))}
+                {s.owner_id === uid && (
+                  <Quotes uid={uid} shops={shops} shop={s.id} />
+                )}
                 {activity(s.id)}
               </section>
             ))}
           <aside>
-            <h3>Registrar barbería</h3>
+            <h3>Registrar negocio</h3>
             <form
               onSubmit={(e) => {
                 const f = fields(e);
                 void run(() => db!.from("shops").insert(f));
               }}
             >
-              {["Nombre", "Municipio", "Dirección", "Teléfono"].map(
-                (label, j) => (
-                  <input
-                    key={label}
-                    name={["name", "city", "address", "phone"][j]}
-                    placeholder={label}
-                    required
-                  />
-                ),
-              )}
+              <label>
+                Sector
+                <select
+                  name="world"
+                  value={newWorld}
+                  required
+                  onChange={(e) => setNew(e.target.value)}
+                >
+                  {active.map((w) => (
+                    <option key={w.code} value={w.code}>
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Especialidad
+                <select name="specialty" required>
+                  {active
+                    .find((w) => w.code === newWorld)
+                    ?.types.map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                Municipio
+                <select name="city" required>
+                  {cities.map((c) => (
+                    <option key={c.name}>{c.name}</option>
+                  ))}
+                </select>
+              </label>
+              <textarea
+                name="description"
+                maxLength={600}
+                placeholder="Describe lo que ofreces"
+              />
+              {["Nombre", "Dirección", "Teléfono"].map((label, j) => (
+                <input
+                  key={label}
+                  name={["name", "address", "phone"][j]}
+                  placeholder={label}
+                  required
+                />
+              ))}
               <button className="primary" disabled={busy}>
                 Registrar
               </button>

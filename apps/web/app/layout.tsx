@@ -1,8 +1,8 @@
 import "./style.css";
 export const metadata = {
-  title: "BarberGo · Reserva tu corte",
+  title: "CercaGo · Tu ciudad. Tu mundo. Una sola aplicación.",
   description:
-    "Barberías, turnos y productos de cuidado personal en República Dominicana.",
+    "Negocios, pedidos, citas y comunidad local en República Dominicana.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

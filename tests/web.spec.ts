@@ -5,7 +5,7 @@ for (const width of [390, 1440])
     page.on("pageerror", (e) => errors.push(e.message));
     await page.setViewportSize({ width, height: 844 });
     await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
-    await expect(page.locator("h1")).toContainText("Tu tiempo.");
+    await expect(page.locator("h1")).toContainText("Una sola aplicación.");
     expect(
       await page.evaluate(() => document.body.scrollWidth),
     ).toBeLessThanOrEqual(width);
@@ -23,4 +23,28 @@ test("API rechaza fechas y UUID inválidos", async ({ request }) => {
       await request.get("http://127.0.0.1:3100/api/v1/availability?day=ayer")
     ).status(),
   ).toBe(400);
+});
+test("BarberGo y navegación entre sectores", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Belleza", exact: true }).click();
+  await page.getByRole("button", { name: "Barbería", exact: true }).click();
+  await expect(page.locator("h1")).toContainText("Tu tiempo.");
+  await page.getByRole("button", { name: "Comida", exact: true }).click();
+  await page.getByRole("button", { name: "Pizzería", exact: true }).click();
+  await expect(page.locator("h1")).toContainText("Pizzería");
+  await page.getByRole("button", { name: "Comunidad", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "En tu comunidad" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+});
+test("Manifiesto e iconos instalables", async ({ request }) => {
+  const base = "http://127.0.0.1:3100";
+  const m = await (await request.get(base + "/manifest.webmanifest")).json();
+  expect(m.name).toBe("CercaGo");
+  for (const icon of m.icons)
+    expect((await request.get(base + icon.src)).ok()).toBeTruthy();
 });
