@@ -1,0 +1,10 @@
+node_modules
+.next
+.env*
+!.env.example
+.turbo
+*.tsbuildinfo
+.expo
+dist
+test-results
+__pycache__
