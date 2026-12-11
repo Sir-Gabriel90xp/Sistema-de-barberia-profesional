@@ -12,6 +12,7 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
+import { Diorama } from "./Diorama";
 import { icons } from "./Local";
 
 const City = dynamic(() => import("./City"), { ssr: false });
@@ -71,23 +72,25 @@ export function Artwork({
   type,
   accent,
   full,
+  paused,
   barber,
 }: {
   world: string;
   type: string;
   accent: string;
   full: boolean;
+  paused: boolean;
   barber: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [running, setRunning] = useState(false);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!full || !ref.current || !window.WebGL2RenderingContext) return;
+    if (!ref.current) return;
     let visible = false;
     function update() {
       const active = visible && !document.hidden;
-      if (active) setReady(true);
+      if (active && full && window.WebGL2RenderingContext) setReady(true);
       setRunning(active);
     }
     const observer = new IntersectionObserver(([entry]) => {
@@ -103,35 +106,47 @@ export function Artwork({
   }, [full]);
   const Icon =
     details[type] || (world === "all" ? MapPin : icons[world]) || MapPin;
-  const token = (
-    <div className="token">
-      <Icon size="56%" strokeWidth={1.6} />
+
+  const useCanvas = full && ready && !paused;
+  const illustrated = world !== "all" && !barber;
+  const subject = (
+    <div className="medallion" key={world + type}>
+      <Diorama world={barber ? "barber" : world} />
     </div>
   );
+  const satellites =
+    world === "all" ? [Pizza, Music, Shirt] : [Icon, Sparkles, MapPin];
   return (
-    <div ref={ref} className="art" aria-hidden="true">
+    <div
+      ref={ref}
+      className="art"
+      aria-hidden="true"
+      data-running={running && !paused}
+    >
       <div className="orbit" key={"orbit-" + world + type}>
         <i />
         <i />
         <i />
       </div>
-      {full && ready ? (
-        <SceneBoundary fallback={token}>
+      <div className="sparkField" key={"stars-" + world + type}>
+        {satellites.map((Glyph, i) => (
+          <span key={i}>
+            <Glyph size="55%" strokeWidth={2.4} />
+          </span>
+        ))}
+      </div>
+      {useCanvas && (
+        <SceneBoundary fallback={illustrated ? null : subject}>
           <City
             destination={world + type}
             accent={accent}
             barber={barber}
+            platform={illustrated}
             running={running}
           />
-          <div key={world + type} className="badge">
-            {token}
-          </div>
         </SceneBoundary>
-      ) : (
-        <div key={world + type} className="medallion">
-          {token}
-        </div>
       )}
+      {(!useCanvas || illustrated) && subject}
     </div>
   );
 }

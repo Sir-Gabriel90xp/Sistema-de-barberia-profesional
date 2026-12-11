@@ -8,9 +8,9 @@ function Scene({ accent }: { accent: string }) {
   useFrame(({ clock, pointer }) => {
     if (stage.current)
       stage.current.rotation.y =
-        0.54 + Math.sin(clock.elapsedTime * 0.3) * 0.1 + pointer.x * 0.28;
+        0.54 + Math.sin(clock.elapsedTime * 0.7) * 0.35 + pointer.x * 0.28;
     if (marker.current)
-      marker.current.position.y = 1.48 + 0.09 * Math.sin(clock.elapsedTime * 2);
+      marker.current.position.y = 1.48 + 0.21 * Math.sin(clock.elapsedTime * 2);
   });
   return (
     <group ref={stage} position={[0, -0.45, 0]} rotation={[0.42, 0.55, 0]}>
@@ -100,10 +100,12 @@ function Arrival({
 
 export default function City({
   destination,
+  platform,
   accent,
   barber,
   running,
 }: {
+  platform: boolean;
   accent: string;
   barber: boolean;
   running: boolean;
@@ -111,7 +113,7 @@ export default function City({
 }) {
   return (
     <Canvas
-      frameloop={running ? "always" : "never"}
+      frameloop={running ? "always" : "demand"}
       camera={{ position: [0, 0, 7], fov: 41 }}
       dpr={[1, 1.25]}
     >
@@ -119,7 +121,24 @@ export default function City({
       <directionalLight position={[-3, 6, 5]} intensity={2.5} />
       <pointLight position={[2, 3, 2]} color={accent} intensity={18} />
       <Arrival destination={destination}>
-        {barber ? (
+        {platform ? (
+          <group position={[0, -1.63, 0]} rotation={[0.28, 0, 0]}>
+            <mesh>
+              <cylinderGeometry args={[1.83, 1.68, 0.24, 64]} />
+              <meshStandardMaterial color="#302d44" />
+            </mesh>
+            {[1.28, 1.74].map((radius) => (
+              <mesh
+                key={radius}
+                rotation={[Math.PI / 2, 0, 0]}
+                position={[0, 0.135, 0]}
+              >
+                <torusGeometry args={[radius, 0.037, 8, 64]} />
+                <meshBasicMaterial color={accent} />
+              </mesh>
+            ))}
+          </group>
+        ) : barber ? (
           <group scale={1.15}>
             <Pole />
           </group>

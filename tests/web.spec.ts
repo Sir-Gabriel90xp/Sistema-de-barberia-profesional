@@ -106,3 +106,22 @@ test("La ciudad y BarberGo comparten el lienzo 3D", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(scene).toHaveCount(0);
 });
+
+test("La escena móvil sigue animada y se puede pausar", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Comida", exact: true }).click();
+  const layer = page.locator(".diorama .lift");
+  await expect(layer).toBeVisible();
+  await page.waitForTimeout(1300);
+  const transform = () =>
+    layer.evaluate((el) => getComputedStyle(el).transform);
+  const first = await transform();
+  await expect.poll(transform).not.toEqual(first);
+  await page.getByLabel("Pausar animaciones").click();
+  expect(await layer.evaluate((el) => el.getAnimations().length)).toBe(0);
+  await page.getByLabel("Reanudar animaciones").click();
+  await expect
+    .poll(() => layer.evaluate((el) => el.getAnimations().length))
+    .toBeGreaterThan(0);
+});

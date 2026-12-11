@@ -2,7 +2,14 @@
 import initialWorlds from "./worlds.json";
 import { useState, useEffect, FormEvent } from "react";
 import { Artwork, useEffects } from "./Artwork";
-import { Scissors, SunMoon, MapPin, ArrowUpRight } from "lucide-react";
+import {
+  Pause,
+  Play,
+  Scissors,
+  SunMoon,
+  MapPin,
+  ArrowUpRight,
+} from "lucide-react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -144,6 +151,7 @@ function App() {
     [type, setType] = useState(""),
     [newWorld, setNew] = useState("beauty");
   const mode = useEffects();
+  const [paused, setPaused] = useState(false);
   const worlds = useRows<World>("worlds", uid),
     places = useRows<Place>("places", uid);
   const active = (worlds.data ?? initialWorlds)
@@ -412,6 +420,7 @@ function App() {
   return (
     <main
       data-effects={mode}
+      data-paused={paused}
       style={
         {
           "--lime":
@@ -537,7 +546,19 @@ function App() {
         </aside>
       )}
       {tab === 0 && !shop && (
-        <div className="hero">
+        <div className="hero" data-world={world}>
+          <div className="wave" key={"wave-" + world + type} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+          <button
+            className="pauseScene"
+            aria-label={paused ? "Reanudar animaciones" : "Pausar animaciones"}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? <Play size={16} /> : <Pause size={16} />}
+          </button>
           <div className="copy">
             <div key={world + type} className="headline" aria-live="polite">
               <small>
@@ -547,23 +568,23 @@ function App() {
               </small>
               {barber ? (
                 <h1>
-                  Tu estilo.
+                  <span>Tu estilo.</span>
                   <br />
-                  Tu barbero.
+                  <span>Tu barbero.</span>
                   <br />
                   <strong>Tu tiempo.</strong>
                 </h1>
               ) : current ? (
                 <h1>
-                  {type || current.name}
+                  <span>{type || current.name}</span>
                   <br />
                   <strong>cerca de ti.</strong>
                 </h1>
               ) : (
                 <h1>
-                  Tu ciudad.
+                  <span>Tu ciudad.</span>
                   <br />
-                  Tu mundo.
+                  <span>Tu mundo.</span>
                   <br />
                   <strong>Una sola aplicación.</strong>
                 </h1>
@@ -615,6 +636,7 @@ function App() {
             type={type}
             accent={color}
             full={mode === "full"}
+            paused={paused}
             barber={barber}
           />
         </div>

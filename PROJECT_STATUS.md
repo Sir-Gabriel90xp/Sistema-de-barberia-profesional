@@ -19,3 +19,9 @@ Los ocho sectores usan controles con su color, insignias y transiciones de entra
 La vista ligera usa SVG y CSS sin cargar la escena 3D en pantallas pequeñas, dispositivos táctiles sin puntero preciso, ahorro de datos, menos de cuatro núcleos o memoria reportada inferior a 4 GB. La preferencia de movimiento reducido desactiva las animaciones.
 
 Verificación local sin credenciales de Supabase: compilación de producción y siete pruebas Playwright en Chromium aprobadas. Se simuló una memoria declarada de 2 GB y se verificó la ausencia de lienzos en los ocho sectores. Se comprobó también la reutilización del lienzo en escritorio. Queda por medir el rendimiento en hardware físico de 2 GB.
+
+## Portada animada por sector
+
+La portada incorpora una ilustración animada para cada sector, insignias flotantes, títulos escalonados y un barrido del color seleccionado. En escritorio se mantiene la ciudad 3D en Todo y el poste en Barbería. En móvil las escenas usan SVG y CSS, sin depender de WebGL. El botón de pausa permite cambiar a la ilustración estática y el ajuste del sistema de movimiento reducido se respeta automáticamente.
+
+Compilación de producción y ocho pruebas de Chromium, incluida una comprobación del movimiento de las capas de la hamburguesa después de la entrada, pausa y reanudación. La prueba de memoria declarada de 2 GB sigue siendo una simulación.
