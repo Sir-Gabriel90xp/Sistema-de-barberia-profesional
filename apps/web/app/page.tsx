@@ -1,14 +1,19 @@
 "use client";
 import initialWorlds from "./worlds.json";
 import { useState, useEffect, FormEvent } from "react";
-import { Artwork, useEffects } from "./Artwork";
+import { Browse, normalize, photo } from "./Browse";
 import {
-  Pause,
-  Play,
-  Scissors,
+  ChevronDown,
+  Search,
+  Compass,
+  ShoppingBag,
+  Store,
+  UserRound,
+  ClipboardList,
+  LayoutGrid,
+  Star,
   SunMoon,
   MapPin,
-  ArrowUpRight,
 } from "lucide-react";
 import {
   QueryClient,
@@ -21,7 +26,6 @@ import {
   Quotes,
   News,
   useRows,
-  icons,
   type World,
   type Place,
 } from "./Local";
@@ -107,7 +111,7 @@ function Position({ receipt }: { receipt: string }) {
 function App() {
   const [uid, user] = useState(""),
     [tab, go] = useState(0),
-    [light, theme] = useState(false),
+    [light, theme] = useState(true),
     [msg, say] = useState(""),
     [busy, wait] = useState(false),
     [search, find] = useState(""),
@@ -119,7 +123,7 @@ function App() {
     [time, slot] = useState(""),
     [fav, filter] = useState(false);
   useEffect(() => {
-    theme(localStorage.theme === "light");
+    theme(localStorage.theme !== "dark");
     const auth = db?.auth.onAuthStateChange((_, s) => {
       user(s?.user.id || "");
     });
@@ -150,8 +154,7 @@ function App() {
   const [world, setWorld] = useState("all"),
     [type, setType] = useState(""),
     [newWorld, setNew] = useState("beauty");
-  const mode = useEffects();
-  const [paused, setPaused] = useState(false);
+
   const worlds = useRows<World>("worlds", uid),
     places = useRows<Place>("places", uid);
   const active = (worlds.data ?? initialWorlds)
@@ -159,7 +162,7 @@ function App() {
     .sort((a, b) => a.rank - b.rank);
   const current = active.find((w) => w.code === world);
   const barber = world === "beauty" && type === "Barbería";
-  const color = barber ? "#B8F64A" : current?.color || "#B8F64A";
+
   const cities = (places.data || []).filter((p) => p.enabled);
   useEffect(() => {
     if (localStorage.municipio !== undefined) locate(localStorage.municipio);
@@ -407,54 +410,100 @@ function App() {
       (!type || s.specialty === type) &&
       (!fav || favorites.some((f) => f.shop === s.id)) &&
       (!city || s.city === city) &&
-      [
-        s.name,
-        s.specialty,
-        s.description,
-        ...items.filter((i) => i.shop === s.id).map((i) => i.name),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.toLowerCase()),
+      normalize(
+        [
+          s.name,
+          s.specialty,
+          s.description,
+          ...items.filter((i) => i.shop === s.id).map((i) => i.name),
+        ].join(" "),
+      ).includes(normalize(search)),
   );
+  function selectSector(code: string, specialty = "") {
+    setWorld(code);
+    setType(specialty);
+    find("");
+    filter(false);
+    requestAnimationFrame(() => {
+      const tile = document.querySelector<HTMLElement>(
+        ".worlds [aria-pressed=true]",
+      );
+      tile?.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+      });
+    });
+  }
+  const browsing = tab < 2 && !shop;
+  const all = !current && !fav;
+  const products =
+    tab === 1
+      ? items.filter((i) => !i.minutes && visible.some((s) => s.id === i.shop))
+      : [];
   return (
-    <main
-      data-effects={mode}
-      data-paused={paused}
-      style={
-        {
-          "--lime":
-            shop && !barber
-              ? active.find((w) => w.code === shop.world)?.color || color
-              : color,
-        } as React.CSSProperties
-      }
-      className={light ? "light" : ""}
-    >
+    <main className={light ? "light" : ""}>
       <header>
         <button
           className="logo"
           onClick={() => {
-            setWorld("all");
-            setType("");
-            find("");
+            selectSector("all");
             navigate(0);
           }}
         >
           <MapPin />
           Cerca<strong>Go</strong>
         </button>
-        <nav>
-          {tabs.map((t, j) => (
-            <button
-              key={t}
-              className={tab === j ? "active" : ""}
-              onClick={() => navigate(j)}
+        {browsing && (
+          <>
+            <label className="place">
+              <MapPin size={21} />
+              <span>
+                Explorar en<b>{city || "Todo el país"}</b>
+              </span>
+              <ChevronDown size={16} />
+              <select
+                aria-label="Municipio"
+                value={city}
+                onChange={(e) => {
+                  locate(e.target.value);
+                  localStorage.municipio = e.target.value;
+                }}
+              >
+                <option value="">Todos los municipios</option>
+                {city && !cities.some((c) => c.name === city) && (
+                  <option>{city}</option>
+                )}
+                {cities.map((c) => (
+                  <option key={c.name}>{c.name}</option>
+                ))}
+              </select>
+            </label>
+            <form
+              className="finder"
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                document
+                  .getElementById("results")
+                  ?.scrollIntoView({ block: "start" });
+              }}
             >
-              {t}
-            </button>
-          ))}
-        </nav>
+              <input
+                aria-label="Buscar negocios, productos o servicios"
+                type="search"
+                placeholder="Buscar negocios, productos o servicios"
+                value={search}
+                onChange={(e) => find(e.target.value)}
+              />
+              <button aria-label="Buscar">
+                <Search size={19} />
+              </button>
+            </form>
+          </>
+        )}
         <div className="row">
           <button
             aria-label="Cambiar tema"
@@ -480,37 +529,55 @@ function App() {
                 : navigate(4)
             }
           >
+            <UserRound size={19} />
             {uid ? "Salir" : "Entrar"}
           </button>
         </div>
       </header>
-      {tab < 2 && !shop && (
+      <nav>
+        {tabs.map((t, j) => (
+          <button
+            key={t}
+            className={tab === j ? "active" : ""}
+            onClick={() => {
+              if (j === 0) selectSector("all");
+              navigate(j);
+            }}
+          >
+            {
+              [
+                <Compass key="e" />,
+                <ShoppingBag key="t" />,
+                <ClipboardList key="a" />,
+                <Store key="b" />,
+              ][j]
+            }
+            {t}
+          </button>
+        ))}
+      </nav>
+      {browsing && (
         <>
           <div className="worlds" role="group" aria-label="Mundos comerciales">
             {[{ code: "all", name: "Todo" }, ...active].map((w) => {
-              const Icon = icons[w.code] || MapPin;
               return (
                 <button
                   key={w.code}
-                  style={
-                    {
-                      "--sector": "color" in w ? w.color : "#B8F64A",
-                    } as React.CSSProperties
-                  }
                   aria-pressed={world === w.code}
-                  onClick={(e) => {
-                    setWorld(w.code);
-                    setType("");
-                    find("");
-                    filter(false);
-                    e.currentTarget.scrollIntoView({
-                      block: "nearest",
-                      inline: "nearest",
-                      behavior: mode !== "full" ? "auto" : "smooth",
-                    });
-                  }}
+                  onClick={() => selectSector(w.code)}
                 >
-                  <Icon size={19} />
+                  {w.code === "all" ? (
+                    <span className="gridIcon">
+                      <LayoutGrid size={36} />
+                    </span>
+                  ) : (
+                    <img
+                      alt=""
+                      src={photo("", w.code)}
+                      width={144}
+                      height={90}
+                    />
+                  )}
                   {w.name}
                 </button>
               );
@@ -545,102 +612,6 @@ function App() {
           {msg} <button onClick={() => say("")}>Cerrar</button>
         </aside>
       )}
-      {tab === 0 && !shop && (
-        <div className="hero" data-world={world}>
-          <div className="wave" key={"wave-" + world + type} aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </div>
-          <button
-            className="pauseScene"
-            aria-label={paused ? "Reanudar animaciones" : "Pausar animaciones"}
-            onClick={() => setPaused(!paused)}
-          >
-            {paused ? <Play size={16} /> : <Pause size={16} />}
-          </button>
-          <div className="copy">
-            <div key={world + type} className="headline" aria-live="polite">
-              <small>
-                <MapPin className="inline" size={16} />{" "}
-                {barber ? "BarberGo" : city || "República Dominicana"} ·{" "}
-                {current?.name || "CercaGo"}
-              </small>
-              {barber ? (
-                <h1>
-                  <span>Tu estilo.</span>
-                  <br />
-                  <span>Tu barbero.</span>
-                  <br />
-                  <strong>Tu tiempo.</strong>
-                </h1>
-              ) : current ? (
-                <h1>
-                  <span>{type || current.name}</span>
-                  <br />
-                  <strong>cerca de ti.</strong>
-                </h1>
-              ) : (
-                <h1>
-                  <span>Tu ciudad.</span>
-                  <br />
-                  <span>Tu mundo.</span>
-                  <br />
-                  <strong>Una sola aplicación.</strong>
-                </h1>
-              )}
-              <p>
-                {barber
-                  ? "Elige tu barbero y reserva tu próximo corte."
-                  : world === "community"
-                    ? "Consulta noticias, empleos y anuncios de tu municipio."
-                    : "Descubre negocios, compra productos y reserva servicios en tu municipio."}
-              </p>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                document.getElementById("results")?.scrollIntoView();
-              }}
-            >
-              <input
-                aria-label="Negocio, producto o servicio"
-                placeholder="Negocio, producto o servicio"
-                value={search}
-                onChange={(e) => find(e.target.value)}
-              />
-              <select
-                className="city"
-                aria-label="Municipio"
-                value={city}
-                onChange={(e) => {
-                  locate(e.target.value);
-                  localStorage.municipio = e.target.value;
-                }}
-              >
-                <option value="">Todos los municipios</option>
-                {city && !cities.some((c) => c.name === city) && (
-                  <option>{city}</option>
-                )}
-                {cities.map((c) => (
-                  <option key={c.name}>{c.name}</option>
-                ))}
-              </select>
-              <button className="primary">
-                Buscar <ArrowUpRight className="inline" size={18} />
-              </button>
-            </form>
-          </div>
-          <Artwork
-            world={world}
-            type={type}
-            accent={color}
-            full={mode === "full"}
-            paused={paused}
-            barber={barber}
-          />
-        </div>
-      )}
       {!db && (
         <aside>
           El servicio de reservas está sin conexión. Falta configurar Supabase.
@@ -659,50 +630,112 @@ function App() {
         <section id="results" key={world + type}>
           {world === "community" && <News uid={uid} city={city} />}
           <div className="row">
-            <h2>
-              {barber ? "Barberías" : current?.name || "Negocios"}{" "}
-              {city && "en " + city}
-            </h2>
+            <h1>
+              {search.trim()
+                ? "Resultados para “" + search.trim() + "”"
+                : fav
+                  ? "Mis favoritos"
+                  : barber
+                    ? "BarberGo · Barberías"
+                    : type || current?.name || "Explora"}
+              {city && " en " + city}
+            </h1>
             {uid && (
               <button onClick={() => filter(!fav)}>
-                {fav ? "Ver todas" : "Favoritas"}
+                {fav ? "Ver todos" : "Favoritos"}
               </button>
             )}
           </div>
-          <div className="tiles">
-            {visible.map((s) => (
-              <article
-                key={s.id}
-                style={
-                  {
-                    "--sector":
-                      active.find((w) => w.code === s.world)?.color || color,
-                  } as React.CSSProperties
-                }
-              >
-                <small>
-                  {s.specialty} · {s.city}
-                </small>
-                <h3>{s.name}</h3>
-                <p>{s.address}</p>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    choose(s.id);
-                    window.scrollTo(0, 0);
-                  }}
-                >
-                  Ver negocio <ArrowUpRight className="inline" size={17} />
-                </button>
-              </article>
-            ))}
-          </div>
-          {!visible.length && db && catalog.isSuccess && (
-            <p>
-              No encontramos coincidencias. Prueba con otro municipio o
-              servicio.
-            </p>
+          {all && search.trim() && (
+            <Browse active={active} query={search} select={selectSector} />
           )}
+          {!!visible.length && (
+            <div className="directory">
+              {visible.map((s) => {
+                const scores = reviews.filter((r) => r.shop === s.id);
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => {
+                      choose(s.id);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <div className="cover">
+                      <img
+                        src={photo(s.specialty, s.world)}
+                        alt=""
+                        loading="lazy"
+                      />
+                    </div>
+                    <span>
+                      {s.name}
+                      {scores.length > 0 && (
+                        <b>
+                          <Star size={14} fill="currentColor" />
+                          {(
+                            scores.reduce((a, r) => a + r.stars, 0) /
+                            scores.length
+                          ).toFixed(1)}
+                        </b>
+                      )}
+                    </span>
+                    <p>
+                      {s.specialty} · {s.city}
+                    </p>
+                    <p>{s.address}</p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {!visible.length &&
+            db &&
+            catalog.isSuccess &&
+            (!all || search.trim()) && (
+              <div className="empty">
+                <p>No encontramos negocios con estos filtros.</p>
+                {city && (
+                  <button
+                    onClick={() => {
+                      locate("");
+                      localStorage.municipio = "";
+                    }}
+                  >
+                    Buscar en todo el país
+                  </button>
+                )}
+                <button onClick={() => selectSector("all")}>
+                  Ver categorías
+                </button>
+              </div>
+            )}
+          {!fav && !search.trim() && !type && (
+            <Browse
+              active={current ? [current] : active}
+              query=""
+              select={selectSector}
+            />
+          )}
+          {all &&
+            !search.trim() &&
+            !visible.length &&
+            db &&
+            catalog.isSuccess && (
+              <p>
+                Aún no hay negocios publicados {city ? "en " + city : ""}.{" "}
+                {city && (
+                  <button
+                    onClick={() => {
+                      locate("");
+                      localStorage.municipio = "";
+                    }}
+                  >
+                    Ver todo el país
+                  </button>
+                )}
+              </p>
+            )}
           <aside className="row">
             <h3>¿Tienes un negocio?</h3>
             <button onClick={() => navigate(3)}>Registrar mi negocio</button>
@@ -880,44 +913,45 @@ function App() {
         </section>
       ) : tab === 1 ? (
         <>
-          <h2 key={world + type} className="storeTitle">
+          <h2 id="results" key={world + type} className="storeTitle">
             Tienda
           </h2>
           <p>Recoge y paga en el negocio.</p>
+          {catalog.isSuccess && !products.length && (
+            <p>No hay productos para esta selección.</p>
+          )}
           <div className="tiles">
-            {items
-              .filter((i) => !i.minutes && visible.some((s) => s.id === i.shop))
-              .map((i) => (
-                <article key={i.id}>
-                  <h3>{i.name}</h3>
-                  <p>
-                    {shops.find((s) => s.id === i.shop)?.name} ·{" "}
-                    {currency(i.price)} · {i.stock} disponibles
-                  </p>
-                  {i.stock > 0 && (
-                    <form
-                      onSubmit={(e) =>
-                        submit(i.id, { units: Number(fields(e).units) })
-                      }
-                    >
-                      <label>
-                        Unidades
-                        <input
-                          name="units"
-                          type="number"
-                          defaultValue="1"
-                          min="1"
-                          max={Math.min(99, i.stock)}
-                          required
-                        />
-                      </label>
-                      <button className="primary" disabled={busy}>
-                        Hacer pedido
-                      </button>
-                    </form>
-                  )}
-                </article>
-              ))}
+            {products.map((i) => (
+              <article key={i.id}>
+                <h3>{i.name}</h3>
+                <p>
+                  {shops.find((s) => s.id === i.shop)?.name} ·{" "}
+                  {currency(i.price)} · {i.stock} disponibles
+                </p>
+                {i.stock > 0 && (
+                  <form
+                    onSubmit={(e) =>
+                      submit(i.id, { units: Number(fields(e).units) })
+                    }
+                  >
+                    <label>
+                      Unidades
+                      <input
+                        name="units"
+                        type="number"
+                        defaultValue="1"
+                        min="1"
+                        max={Math.min(99, i.stock)}
+                        required
+                      />
+                    </label>
+                    <button className="primary" disabled={busy}>
+                      Hacer pedido
+                    </button>
+                  </form>
+                )}
+              </article>
+            ))}
           </div>
           {db &&
             !items.some(

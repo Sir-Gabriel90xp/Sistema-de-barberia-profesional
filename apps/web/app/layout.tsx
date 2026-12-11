@@ -1,6 +1,6 @@
 import "./style.css";
 export const metadata = {
-  title: "CercaGo · Tu ciudad. Tu mundo. Una sola aplicación.",
+  title: "CercaGo · Negocios y servicios cerca de ti",
   description:
     "Negocios, pedidos, citas y comunidad local en República Dominicana.",
 };

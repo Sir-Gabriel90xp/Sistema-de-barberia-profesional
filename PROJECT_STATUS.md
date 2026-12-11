@@ -25,3 +25,9 @@ Verificación local sin credenciales de Supabase: compilación de producción y 
 La portada incorpora una ilustración animada para cada sector, insignias flotantes, títulos escalonados y un barrido del color seleccionado. En escritorio se mantiene la ciudad 3D en Todo y el poste en Barbería. En móvil las escenas usan SVG y CSS, sin depender de WebGL. El botón de pausa permite cambiar a la ilustración estática y el ajuste del sistema de movimiento reducido se respeta automáticamente.
 
 Compilación de producción y ocho pruebas de Chromium, incluida una comprobación del movimiento de las capas de la hamburguesa después de la entrada, pausa y reanudación. La prueba de memoria declarada de 2 GB sigue siendo una simulación.
+
+## Directorio fotográfico de CercaGo
+
+Se sustituyó la portada 3D por un explorador con municipio y búsqueda en la cabecera, navegación inferior en móvil, ocho sectores y carruseles de especialidades. El tema predeterminado es claro. Las fotografías de categoría son ilustrativas y se sirven en WebP desde el proyecto (PHOTOS.md). El directorio toma los negocios y las valoraciones de los registros publicados. La selección de Barbería conserva BarberGo dentro de Belleza.
+
+Compilación y ocho pruebas en Chromium aprobadas, incluyendo navegación con memoria declarada de 2 GB, fotos, búsqueda sin acentos, municipio persistente y carruseles. El entorno local no tiene credenciales de Supabase.

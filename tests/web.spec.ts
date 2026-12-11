@@ -5,12 +5,12 @@ for (const width of [390, 1440])
     page.on("pageerror", (e) => errors.push(e.message));
     await page.setViewportSize({ width, height: 844 });
     await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
-    await expect(page.locator("h1")).toContainText("Una sola aplicación.");
+    await expect(page.locator("h1")).toContainText("Explora en Bayaguana");
     expect(
       await page.evaluate(() => document.body.scrollWidth),
     ).toBeLessThanOrEqual(width);
     await page.getByLabel("Cambiar tema").click();
-    await expect(page.locator("main")).toHaveClass("light");
+    await expect(page.locator("main")).not.toHaveClass("light");
     await page.getByRole("button", { name: "Tienda" }).click();
     await expect(page.locator("h2")).toHaveText("Tienda");
     await page.getByRole("button", { name: "Mi negocio" }).click();
@@ -36,7 +36,7 @@ test("BarberGo y navegación entre sectores", async ({ page }) => {
   ).toBeTruthy();
   await page.getByRole("button", { name: "Belleza", exact: true }).click();
   await page.getByRole("button", { name: "Barbería", exact: true }).click();
-  await expect(page.locator("h1")).toContainText("Tu tiempo.");
+  await expect(page.locator("h1")).toContainText("BarberGo");
   await page.getByRole("button", { name: "Comida", exact: true }).click();
   await page.getByRole("button", { name: "Pizzería", exact: true }).click();
   await expect(page.locator("h1")).toContainText("Pizzería");
@@ -70,58 +70,45 @@ test("2 GB con ocho núcleos mantiene la vista ligera en los ocho sectores", asy
   for (let i = 1; i <= 8; i++) {
     await buttons.nth(i).click();
     await expect(buttons.nth(i)).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("main")).toHaveAttribute("data-effects", "lite");
-    await expect(page.locator(".medallion")).toBeVisible();
+
+    await expect(page.locator(".worlds [aria-pressed=true] img")).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator("main")).toHaveAttribute("data-effects", "still");
+
   await buttons.first().click();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
-test("La ciudad y BarberGo comparten el lienzo 3D", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "deviceMemory", { value: 8 });
-    Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
-  });
+test("Explorar especialidades desde fotos y buscar sin acentos", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 810 });
   await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
-  test.skip(
-    !(await page.evaluate(
-      () => !!document.createElement("canvas").getContext("webgl2"),
-    )),
-    "WebGL 2 no disponible",
-  );
-  const scene = page.locator(".art canvas");
-  await expect(scene).toBeVisible();
-  const first = await scene.elementHandle();
-  for (const name of ["Comida", "Belleza", "Barbería", "Motor"]) {
-    await page.getByRole("button", { name, exact: true }).click();
-    await expect(scene).toBeVisible();
-    expect(
-      await scene.evaluate((node, original) => node === original, first),
-    ).toBe(true);
-  }
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(scene).toHaveCount(0);
+  await expect(page.locator(".worlds img")).toHaveCount(8);
+  expect(
+    await page
+      .locator(".worlds img")
+      .evaluateAll((nodes) =>
+        nodes.every((node) => (node as HTMLImageElement).naturalWidth > 0),
+      ),
+  ).toBe(true);
+  await page.getByRole("button", { name: "Barberías", exact: true }).click();
+  await expect(page.locator("h1")).toContainText("BarberGo");
+  await page.getByRole("button", { name: "Explorar", exact: true }).click();
+  await page.getByRole("searchbox").fill("pizzeria");
+  await page.getByRole("button", { name: "Pizzería", exact: true }).click();
+  await expect(page.locator("h1")).toContainText("Pizzería");
+  await page.getByLabel("Municipio", { exact: true }).selectOption("");
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByLabel("Municipio", { exact: true })).toHaveValue("");
 });
-
-test("La escena móvil sigue animada y se puede pausar", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
+test("Carrusel de categorías con flechas", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Comida", exact: true }).click();
-  const layer = page.locator(".diorama .lift");
-  await expect(layer).toBeVisible();
-  await page.waitForTimeout(1300);
-  const transform = () =>
-    layer.evaluate((el) => getComputedStyle(el).transform);
-  const first = await transform();
-  await expect.poll(transform).not.toEqual(first);
-  await page.getByLabel("Pausar animaciones").click();
-  expect(await layer.evaluate((el) => el.getAnimations().length)).toBe(0);
-  await page.getByLabel("Reanudar animaciones").click();
+  const rail = page.locator(".rail").first();
+  await page.getByRole("button", { name: /Siguiente.*antoja/ }).click();
   await expect
-    .poll(() => layer.evaluate((el) => el.getAnimations().length))
-    .toBeGreaterThan(0);
+    .poll(() => rail.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(10);
 });
