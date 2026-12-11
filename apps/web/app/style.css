@@ -391,3 +391,8 @@ details form {
     max-width: 65%;
   }
 }
+.worlds button,
+.kinds button {
+  flex: none;
+  min-width: max-content;
+}

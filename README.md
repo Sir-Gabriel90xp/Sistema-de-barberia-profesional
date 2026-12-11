@@ -1,8 +1,10 @@
-# BarberGo
+# CercaGo
 
-Tu estilo. Tu barbero. Tu tiempo.
+Tu ciudad. Tu mundo. Una sola aplicación.
 
-Implementación parcial para Bayaguana, Monte Plata. La vista previa sin Supabase indica que el servicio está desconectado. No contiene establecimientos ni clientes ficticios.
+Plataforma multisectorial para Bayaguana y otros municipios dominicanos. En Explorar, elige Belleza y después Barbería para acceder a BarberGo. La tienda comparte catálogo con los negocios y el pago es presencial. El panel de administración se encuentra en Mi negocio y requiere una cuenta autorizada.
+
+Consulta [el estado del proyecto](PROJECT_STATUS.md), [la guía de despliegue](DEPLOYMENT.md) y [los límites de seguridad](SECURITY.md) antes de operar con clientes.
 
 ## Instalación
 
@@ -61,12 +63,12 @@ Los controles SQL incluyen dos conexiones simultáneas, horarios superpuestos, p
 
 ## Despliegue
 
-Crea un proyecto de Supabase independiente cuando haya capacidad. Revisa ambas migraciones y ejecuta supabase link --project-ref ID y supabase db push en el proyecto nuevo. Configura Site URL y las URL de retorno en Auth. En Vercel selecciona apps/web como raíz, habilita los archivos externos del monorepositorio y define NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY antes de volver a desplegar. Verifica el recorrido anterior en staging. Mantén main estable y usa ramas feature/ o fix/ con revisión por pull request.
+Para un entorno nuevo usa un proyecto de Supabase independiente. Revisa las cuatro migraciones y ejecuta supabase link --project-ref ID y supabase db push en el proyecto nuevo. Configura Site URL y las URL de retorno en Auth. En Vercel selecciona apps/web como raíz, habilita los archivos externos del monorepositorio y define NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY antes de volver a desplegar. Verifica el recorrido anterior en staging. Mantén main estable y usa ramas feature/ o fix/ con revisión por pull request.
 
 ## Trabajo pendiente
 
 1. Completar recuperación de contraseña, invitaciones, permisos detallados, almacenamiento de imágenes, protección contra abuso, auditoría y pruebas con Auth real. Revisar dependencias pares de React DOM en Expo.
 2. Extender agenda con sucursales, bloqueos, múltiples servicios, reprogramación, QR, política de cancelaciones y asignación de turnos. Añadir idempotencia a pedidos y conciliar cobros.
 3. Implementar CRM, contabilidad, POS completo, comisiones, reportes, carrito multivendedor, logística y devoluciones.
-4. Desarrollar domicilio, comunidad, IA, fidelización, suscripciones, superadministración y expansión territorial. Configurar mapas, pagos, WhatsApp, n8n, correo transaccional y push cuando se seleccionen proveedores y existan credenciales. Estos servicios todavía requieren código.
-5. Completar PWA, paridad móvil, pruebas en dispositivos, accesibilidad, carga, Selenium, monitoreo, copias de seguridad y revisión de seguridad antes de producción.
+4. Desarrollar domicilio, comunidad, IA, fidelización, suscripciones, auditoría de la administración global y expansión territorial. Configurar mapas, pagos, WhatsApp, n8n, correo transaccional y push cuando se seleccionen proveedores y existan credenciales. Estos servicios todavía requieren código.
+5. Validar instalación de la PWA en dispositivos, paridad móvil, pruebas en dispositivos, accesibilidad, carga, Selenium, monitoreo, copias de seguridad y revisión de seguridad antes de producción.

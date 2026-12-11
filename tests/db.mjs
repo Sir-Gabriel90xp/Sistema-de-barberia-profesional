@@ -18,6 +18,12 @@ await root.query(
 await root.query(
   readFileSync("supabase/migrations/202612110003_city.sql", "utf8"),
 );
+await root.query(
+  "alter table auth.users add column email text, add column email_confirmed_at timestamptz",
+);
+await root.query(
+  readFileSync("supabase/migrations/202612110004_invitation.sql", "utf8"),
+);
 async function actor() {
   const c = await pool.connect();
   const id = (
@@ -112,4 +118,26 @@ assert.equal(
 console.log(
   "OK: categorías, cotización, administración, suspensión y navegación anónima",
 );
+await root.query("reset role");
+await root.query(
+  "insert into private.admin_invitation(email) values ('local@example.test')",
+);
+const [{ id: pending }] = (
+  await root.query(
+    "insert into auth.users(email) values ('local@example.test') returning id",
+  )
+).rows;
+const roleOf = async () =>
+  (await root.query("select role from accounts where id=$1", [pending])).rows[0]
+    .role;
+assert.equal(await roleOf(), "member");
+await root.query("update auth.users set email_confirmed_at=now() where id=$1", [
+  pending,
+]);
+assert.equal(await roleOf(), "admin");
+assert.equal(
+  (await root.query("select * from private.admin_invitation")).rows.length,
+  0,
+);
+console.log("OK: invitación de un solo uso después de confirmar correo");
 process.exit(0);

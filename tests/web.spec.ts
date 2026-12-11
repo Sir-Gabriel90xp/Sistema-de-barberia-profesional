@@ -27,6 +27,13 @@ test("API rechaza fechas y UUID inválidos", async ({ request }) => {
 test("BarberGo y navegación entre sectores", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+  expect(
+    await page
+      .locator(".worlds button")
+      .evaluateAll((nodes) =>
+        nodes.every((n) => n.scrollWidth <= n.clientWidth + 1),
+      ),
+  ).toBeTruthy();
   await page.getByRole("button", { name: "Belleza", exact: true }).click();
   await page.getByRole("button", { name: "Barbería", exact: true }).click();
   await expect(page.locator("h1")).toContainText("Tu tiempo.");
