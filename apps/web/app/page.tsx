@@ -72,6 +72,18 @@ async function records<T>(table: string) {
   if (error) throw error;
   return data as T[];
 }
+function Position({ receipt }: { receipt: string }) {
+  const q = useQuery({
+    queryKey: ["position", receipt],
+    refetchInterval: 8000,
+    queryFn: async () => {
+      const r = await db!.rpc("position_in_line", { receipt });
+      if (r.error) throw r.error;
+      return r.data as number | null;
+    },
+  });
+  return q.data ? <p>Posición en la fila · {q.data}</p> : null;
+}
 function App() {
   const [uid, user] = useState(""),
     [tab, go] = useState(0),
@@ -113,13 +125,21 @@ function App() {
       void db?.removeChannel(ch);
     };
   }, [uid]);
+  const ledger = useQuery({
+    queryKey: ["ledger", uid],
+    enabled: !!uid,
+    queryFn: () =>
+      records<{ ticket: string; amount: number; shop: string }>(
+        "cash_receipts",
+      ),
+  });
   const catalog = useQuery({
     queryKey: ["catalog", uid],
     refetchInterval: 30000,
     queryFn: async () =>
       Promise.all([
-        records<Shop>("shops"),
-        records<Worker>("staff"),
+        records<Shop>("directory"),
+        records<Worker>("professionals"),
         records<Item>("items"),
         records<Review>("reviews"),
         uid ? records<Ticket>("tickets") : [],
@@ -265,6 +285,30 @@ function App() {
               <br />
               {t.starts && local(t.starts)} {t.note}
             </p>
+            {!s && t.kind === "Turno" && t.status === "Confirmado" && (
+              <Position receipt={t.id} />
+            )}
+            {s &&
+              shops.find((x) => x.id === s)?.owner_id === uid &&
+              t.status === "Completado" &&
+              ledger.data &&
+              (ledger.data.some((x) => x.ticket === t.id) ? (
+                <p>Pagado en efectivo</p>
+              ) : (
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "¿Recibiste " + currency(t.amount) + " en efectivo?",
+                      )
+                    )
+                      void run(() => db!.rpc("collect", { receipt: t.id }));
+                  }}
+                >
+                  Registrar cobro
+                </button>
+              ))}
             <div className="row">
               {(t.status === "Confirmado"
                 ? [...(s ? ["En curso"] : []), "Cancelado"]
@@ -689,6 +733,48 @@ function App() {
                       )}
                     </p>
                     <div className="tiles">
+                      <article>
+                        <h3>Caja e inventario</h3>
+                        <p>
+                          Efectivo registrado ·{" "}
+                          {ledger.data
+                            ? currency(
+                                ledger.data
+                                  .filter((c) => c.shop === s.id)
+                                  .reduce((a, c) => a + Number(c.amount), 0),
+                              )
+                            : "Sin datos"}
+                        </p>
+                        {items
+                          .filter((i) => i.shop === s.id && !i.minutes)
+                          .map((i) => (
+                            <form
+                              key={i.id}
+                              onSubmit={(e) => {
+                                const units = Number(fields(e).units);
+                                void run(() =>
+                                  db!.rpc("replenish", {
+                                    product: i.id,
+                                    units,
+                                  }),
+                                );
+                              }}
+                            >
+                              <label>
+                                {i.name} · {i.stock} disponibles
+                                <input
+                                  name="units"
+                                  type="number"
+                                  min="1"
+                                  max="10000"
+                                  required
+                                  placeholder="Unidades nuevas"
+                                />
+                              </label>
+                              <button disabled={busy}>Reponer</button>
+                            </form>
+                          ))}
+                      </article>
                       <article>
                         <h3>Agregar profesional</h3>
                         <form

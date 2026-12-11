@@ -12,6 +12,9 @@ await root.query(
 await root.query(
   readFileSync("supabase/migrations/202612110001_core.sql", "utf8"),
 );
+await root.query(
+  readFileSync("supabase/migrations/202612110002_operations.sql", "utf8"),
+);
 async function actor() {
   const c = await pool.connect();
   const id = (
@@ -61,6 +64,18 @@ assert.equal((await a("select stock from items where id=$1", p))[0].stock, 1);
 await a("select * from submit($1)", i);
 await assert.rejects(a("select * from submit($1)", i));
 assert.equal((await a("select queue_size($1) n", s))[0].n, "1");
+await assert.rejects(a("select owner_id from shops"));
+assert.equal((await a("select owner_id from directory"))[0].owner_id, null);
+await owner("select transition($1,'En curso')", t.id);
+await owner("select transition($1,'Completado')", t.id);
+await assert.rejects(a("select collect($1)", t.id));
+await owner("select collect($1)", t.id);
+await assert.rejects(owner("select collect($1)", t.id));
+assert.equal((await b("select * from cash_receipts")).length, 0);
+await owner("select replenish($1,3)", p);
+await assert.rejects(a("select replenish($1,1)", p));
+assert.equal((await a("select stock from items where id=$1", p))[0].stock, 4);
+console.log("OK: caja, directorio privado y reposición");
 console.log(
   "OK: acceso, reservas simultáneas, solapamiento, límites, pedidos, reposición y cola",
 );
