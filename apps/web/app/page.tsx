@@ -1,0 +1,844 @@
+"use client";
+import { useState, useEffect, FormEvent } from "react";
+import dynamic from "next/dynamic";
+import { Scissors, SunMoon, MapPin, ArrowUpRight } from "lucide-react";
+import { motion } from "motion/react";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
+import { db } from "./client";
+const Pole = dynamic(() => import("./Pole"), { ssr: false });
+type Shop = {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  phone: string;
+  owner_id: string;
+};
+type Worker = {
+  id: string;
+  name: string;
+  shop: string;
+  account: string;
+  opens: number;
+  closes: number;
+  days: number[];
+};
+type Item = {
+  id: string;
+  name: string;
+  shop: string;
+  price: number;
+  minutes: number;
+  stock: number;
+};
+type Ticket = {
+  id: string;
+  number: number;
+  shop: string;
+  item: string;
+  customer: string;
+  status: string;
+  kind: string;
+  amount: number;
+  starts: string | null;
+  note: string;
+  qty: number;
+};
+type Review = { shop: string; ticket: string; stars: number; body: string };
+const currency = (n: number) => "RD$ " + n.toLocaleString("es-DO");
+const local = (s: string) =>
+  new Date(s).toLocaleString("es-DO", {
+    timeZone: "America/Santo_Domingo",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+const today = () => new Date(Date.now() - 14400000).toISOString().slice(0, 10);
+const tabs = ["Explorar", "Tienda", "Mi actividad", "Mi negocio"];
+const qc = new QueryClient();
+export default function Home() {
+  return (
+    <QueryClientProvider client={qc}>
+      <App />
+    </QueryClientProvider>
+  );
+}
+async function records<T>(table: string) {
+  if (!db) return [];
+  const { data, error } = await db.from(table).select("*");
+  if (error) throw error;
+  return data as T[];
+}
+function App() {
+  const [uid, user] = useState(""),
+    [tab, go] = useState(0),
+    [light, theme] = useState(false),
+    [art, show] = useState(false),
+    [msg, say] = useState(""),
+    [busy, wait] = useState(false),
+    [search, find] = useState(""),
+    [city, locate] = useState("Bayaguana"),
+    [selected, choose] = useState(""),
+    [service, pick] = useState(""),
+    [worker, assign] = useState(""),
+    [day, date] = useState(today()),
+    [time, slot] = useState(""),
+    [fav, filter] = useState(false);
+  useEffect(() => {
+    theme(localStorage.theme === "light");
+    show(
+      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+        navigator.hardwareConcurrency >= 4 &&
+        !!document.createElement("canvas").getContext("webgl2"),
+    );
+    const auth = db?.auth.onAuthStateChange((_, s) => {
+      user(s?.user.id || "");
+    });
+    return () => auth?.data.subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    if (!db || !uid) return;
+    const ch = db
+      .channel("actividad")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "tickets" },
+        () => qc.invalidateQueries(),
+      )
+      .subscribe();
+    return () => {
+      void db?.removeChannel(ch);
+    };
+  }, [uid]);
+  const catalog = useQuery({
+    queryKey: ["catalog", uid],
+    refetchInterval: 30000,
+    queryFn: async () =>
+      Promise.all([
+        records<Shop>("shops"),
+        records<Worker>("staff"),
+        records<Item>("items"),
+        records<Review>("reviews"),
+        uid ? records<Ticket>("tickets") : [],
+        uid ? records<{ shop: string }>("favorites") : [],
+      ] as const),
+  });
+  const [shops, staff, items, reviews, tickets, favorites] = catalog.data ?? [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+  ];
+  const shop = shops.find((s) => s.id === selected),
+    item = items.find((i) => i.id === service);
+  const queue = useQuery({
+    queryKey: ["queue", selected],
+    enabled: !!shop,
+    refetchInterval: 8000,
+    queryFn: async () => {
+      const res = await db!.rpc("queue_size", { s: selected });
+      if (res.error) throw res.error;
+      return Number(res.data);
+    },
+  });
+  const slots = useQuery({
+    queryKey: ["times", worker, service, day],
+    enabled: !!(worker && service && day),
+    refetchInterval: 15000,
+    queryFn: async () => {
+      const r = await fetch(
+        "/api/v1/availability?" + new URLSearchParams({ worker, service, day }),
+      );
+      if (!r.ok) throw Error();
+      return (await r.json()) as { slot: string }[];
+    },
+  });
+  function navigate(n: number) {
+    go(n);
+    choose("");
+    pick("");
+    assign("");
+    slot("");
+    say("");
+    window.scrollTo(0, 0);
+  }
+  async function run(
+    task: () => PromiseLike<{ error: { message: string } | null }>,
+    success = "Cambios guardados",
+  ) {
+    if (!db) {
+      say("Falta conectar Supabase para esta operación.");
+      return;
+    }
+    wait(true);
+    say("");
+    try {
+      const r = await task();
+      if (r.error) throw r.error;
+      await qc.invalidateQueries();
+      say(success);
+    } catch (e) {
+      say((e as Error).message || "No se pudo completar la operación.");
+    } finally {
+      wait(false);
+    }
+  }
+  function fields(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    return Object.fromEntries(new FormData(e.currentTarget)) as Record<
+      string,
+      string
+    >;
+  }
+  function submit(id: string, opts: Record<string, unknown> = {}) {
+    if (!uid) {
+      navigate(4);
+      return;
+    }
+    void run(async () => {
+      const r = await db!.rpc("submit", { service: id, ...opts });
+      if (!r.error) navigate(2);
+      return r;
+    }, "Confirmado. Pago en el establecimiento.");
+  }
+  const login = (
+    <article style={{ maxWidth: 480, margin: "48px auto" }}>
+      <h2>Tu cuenta</h2>
+      <form
+        onSubmit={(e) => {
+          const signup =
+            (e.nativeEvent as SubmitEvent).submitter?.id === "signup";
+          const { email, password } = fields(e);
+          void run(
+            async () => {
+              const r = signup
+                ? await db!.auth.signUp({ email, password })
+                : await db!.auth.signInWithPassword({ email, password });
+              if (r.data.session) navigate(0);
+              return r;
+            },
+            signup
+              ? "Revisa tu correo para confirmar el registro."
+              : "Sesión iniciada",
+          );
+        }}
+      >
+        <label>
+          Correo electrónico
+          <input required type="email" name="email" />
+        </label>
+        <label>
+          Contraseña
+          <input required type="password" minLength={8} name="password" />
+        </label>
+        <button disabled={busy || !db} className="primary">
+          Iniciar sesión
+        </button>
+        <button disabled={busy || !db} id="signup">
+          Crear cuenta
+        </button>
+      </form>
+    </article>
+  );
+  function activity(s?: string) {
+    const list = tickets
+      .filter((t) => (s ? t.shop === s : t.customer === uid))
+      .sort((a, b) => b.number - a.number);
+    return (
+      <div className="tiles">
+        {!list.length && <p>Todavía no hay movimientos.</p>}
+        {list.map((t) => (
+          <article key={t.id}>
+            <small>
+              {t.kind} #{t.number} · {t.status}
+            </small>
+            <h3>
+              {items.find((i) => i.id === t.item)?.name} × {t.qty}
+            </h3>
+            <p>
+              {shops.find((x) => x.id === t.shop)?.name} · {currency(t.amount)}
+              <br />
+              {t.starts && local(t.starts)} {t.note}
+            </p>
+            <div className="row">
+              {(t.status === "Confirmado"
+                ? [...(s ? ["En curso"] : []), "Cancelado"]
+                : s && t.status === "En curso"
+                  ? ["Completado"]
+                  : []
+              ).map((target) => (
+                <button
+                  key={target}
+                  disabled={busy}
+                  onClick={() =>
+                    run(() => db!.rpc("transition", { receipt: t.id, target }))
+                  }
+                >
+                  {target === "Cancelado"
+                    ? "Cancelar"
+                    : target === "En curso"
+                      ? "Iniciar"
+                      : "Completar"}
+                </button>
+              ))}
+            </div>
+            {!s &&
+              t.status === "Completado" &&
+              !reviews.some((r) => r.ticket === t.id) && (
+                <form
+                  onSubmit={(e) => {
+                    const f = fields(e);
+                    void run(() =>
+                      db!
+                        .from("reviews")
+                        .insert({ ...f, shop: t.shop, ticket: t.id }),
+                    );
+                  }}
+                >
+                  <label>
+                    Estrellas
+                    <input
+                      name="stars"
+                      type="number"
+                      min="1"
+                      max="5"
+                      required
+                    />
+                  </label>
+                  <input name="body" placeholder="Tu reseña" required />
+                  <button>Publicar reseña</button>
+                </form>
+              )}
+          </article>
+        ))}
+      </div>
+    );
+  }
+  const visible = shops.filter(
+    (s) =>
+      (!fav || favorites.some((f) => f.shop === s.id)) &&
+      s.city.toLowerCase().includes(city.toLowerCase()) &&
+      [s.name, ...items.filter((i) => i.shop === s.id).map((i) => i.name)]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+  );
+  return (
+    <main className={light ? "light" : ""}>
+      <header>
+        <button className="logo" onClick={() => navigate(0)}>
+          <Scissors />
+          Barber<strong>Go</strong>
+        </button>
+        <nav>
+          {tabs.map((t, j) => (
+            <button
+              key={t}
+              className={tab === j ? "active" : ""}
+              onClick={() => navigate(j)}
+            >
+              {t}
+            </button>
+          ))}
+        </nav>
+        <div className="row">
+          <button
+            aria-label="Cambiar tema"
+            onClick={() => {
+              theme(!light);
+              localStorage.theme = light ? "dark" : "light";
+            }}
+          >
+            <SunMoon size={17} />
+          </button>
+          <button
+            className="primary"
+            onClick={() =>
+              uid
+                ? run(async () => {
+                    const r = await db!.auth.signOut();
+                    if (!r.error) {
+                      qc.clear();
+                      navigate(0);
+                    }
+                    return r;
+                  }, "Sesión cerrada")
+                : navigate(4)
+            }
+          >
+            {uid ? "Salir" : "Entrar"}
+          </button>
+        </div>
+      </header>
+      {msg && (
+        <aside role="status" className="sticky top-2 z-10">
+          {msg} <button onClick={() => say("")}>Cerrar</button>
+        </aside>
+      )}
+      {tab === 0 && !shop && (
+        <div className="hero">
+          <motion.div initial={{ opacity: 0.5 }} animate={{ opacity: 1 }}>
+            <small>
+              <MapPin className="inline" size={16} /> República Dominicana
+            </small>
+            <h1>
+              Tu estilo.
+              <br />
+              Tu barbero.
+              <br />
+              <strong>Tu tiempo.</strong>
+            </h1>
+            <p>Encuentra tu barbería, elige la hora y llega para tu corte.</p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                document.getElementById("results")?.scrollIntoView();
+              }}
+            >
+              <input
+                aria-label="Barbería o servicio"
+                placeholder="Barbería o servicio"
+                value={search}
+                onChange={(e) => find(e.target.value)}
+              />
+              <input
+                aria-label="Municipio"
+                value={city}
+                placeholder="Todos los municipios"
+                onChange={(e) => locate(e.target.value)}
+              />
+              <button className="primary">
+                Buscar <ArrowUpRight className="inline" size={18} />
+              </button>
+            </form>
+          </motion.div>
+          <div className="art" aria-hidden>
+            {art ? (
+              <Pole />
+            ) : (
+              <div className="fallback">
+                <Scissors size="65%" strokeWidth={0.9} />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {!db && (
+        <aside>
+          El servicio de reservas está sin conexión. Falta configurar Supabase.
+        </aside>
+      )}
+      {catalog.isError && (
+        <aside>
+          No se pudo cargar el catálogo.{" "}
+          <button onClick={() => catalog.refetch()}>Reintentar</button>
+        </aside>
+      )}
+      {catalog.isLoading && <p>Cargando catálogo…</p>}
+      {tab >= 2 && !uid ? (
+        login
+      ) : tab === 0 && !shop ? (
+        <section id="results">
+          <div className="row">
+            <h2>Barberías {city && "en " + city}</h2>
+            {uid && (
+              <button onClick={() => filter(!fav)}>
+                {fav ? "Ver todas" : "Favoritas"}
+              </button>
+            )}
+          </div>
+          <div className="tiles">
+            {visible.map((s) => (
+              <article key={s.id}>
+                <small>{s.city}</small>
+                <h3>{s.name}</h3>
+                <p>{s.address}</p>
+                <button className="primary" onClick={() => choose(s.id)}>
+                  Ver servicios
+                </button>
+              </article>
+            ))}
+          </div>
+          {!visible.length && db && catalog.isSuccess && (
+            <p>
+              No encontramos coincidencias. Prueba con otro municipio o
+              servicio.
+            </p>
+          )}
+          <aside className="row">
+            <h3>¿Tienes una barbería?</h3>
+            <button onClick={() => navigate(3)}>Registrar mi negocio ↗</button>
+          </aside>
+        </section>
+      ) : tab === 0 && shop ? (
+        <section>
+          <button onClick={() => navigate(0)}>← Volver</button>
+          <h2>{shop.name}</h2>
+          <p>
+            {shop.address}, {shop.city} ·{" "}
+            <a href={"tel:" + shop.phone}>{shop.phone}</a> · En espera{" "}
+            <b>{queue.data ?? "…"}</b>
+          </p>
+          {uid && (
+            <button
+              onClick={() =>
+                run(() =>
+                  favorites.some((f) => f.shop === selected)
+                    ? db!.from("favorites").delete().eq("shop", selected)
+                    : db!.from("favorites").insert({ shop: selected }),
+                )
+              }
+            >
+              {favorites.some((f) => f.shop === selected)
+                ? "Quitar de favoritas"
+                : "Guardar en favoritas"}
+            </button>
+          )}
+          <h2>Servicios</h2>
+          <div className="tiles">
+            {items
+              .filter((i) => i.shop === selected && i.minutes)
+              .map((i) => (
+                <article key={i.id}>
+                  <h3>{i.name}</h3>
+                  <p>
+                    {currency(i.price)} · {i.minutes} min · Pago en local
+                  </p>
+                  <div className="row">
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        pick(i.id);
+                        slot("");
+                      }}
+                    >
+                      Reservar
+                    </button>
+                    <button disabled={busy} onClick={() => submit(i.id)}>
+                      Tomar turno
+                    </button>
+                  </div>
+                </article>
+              ))}
+          </div>
+          {item && (
+            <aside>
+              <h3>
+                {item.name} · {currency(item.price)}
+              </h3>
+              <form
+                className="stack"
+                onSubmit={(e) => {
+                  const { instructions } = fields(e);
+                  submit(item.id, { worker, at_time: time, instructions });
+                }}
+              >
+                <label>
+                  Barbero
+                  <select
+                    value={worker}
+                    required
+                    onChange={(e) => {
+                      assign(e.target.value);
+                      slot("");
+                    }}
+                  >
+                    <option value="">Selecciona un profesional</option>
+                    {staff
+                      .filter((w) => w.shop === selected)
+                      .map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  Fecha
+                  <input
+                    type="date"
+                    min={today()}
+                    required
+                    value={day}
+                    onChange={(e) => {
+                      date(e.target.value);
+                      slot("");
+                    }}
+                  />
+                </label>
+                <label>
+                  Hora dominicana
+                  <select
+                    value={time}
+                    required
+                    onChange={(e) => slot(e.target.value)}
+                  >
+                    <option value="">
+                      {slots.isError
+                        ? "Error al consultar"
+                        : slots.data?.length === 0
+                          ? "Sin disponibilidad"
+                          : "Elige un horario"}
+                    </option>
+                    {slots.data?.map((x) => (
+                      <option key={x.slot} value={x.slot}>
+                        {local(x.slot)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <textarea
+                  name="instructions"
+                  placeholder="Instrucciones opcionales"
+                  maxLength={400}
+                />
+                <button
+                  className="primary"
+                  disabled={busy || !slots.data?.some((x) => x.slot === time)}
+                >
+                  Confirmar · Pago en local
+                </button>
+              </form>
+            </aside>
+          )}
+          <h2>Reseñas verificadas</h2>
+          {reviews
+            .filter((r) => r.shop === selected)
+            .map((r) => (
+              <article key={r.ticket}>
+                {r.stars} ★ · {r.body}
+              </article>
+            ))}
+        </section>
+      ) : tab === 1 ? (
+        <>
+          <h2>Tienda</h2>
+          <p>Recoge y paga en la barbería.</p>
+          <div className="tiles">
+            {items
+              .filter((i) => !i.minutes)
+              .map((i) => (
+                <article key={i.id}>
+                  <h3>{i.name}</h3>
+                  <p>
+                    {shops.find((s) => s.id === i.shop)?.name} ·{" "}
+                    {currency(i.price)} · {i.stock} disponibles
+                  </p>
+                  {i.stock > 0 && (
+                    <form
+                      onSubmit={(e) =>
+                        submit(i.id, { units: Number(fields(e).units) })
+                      }
+                    >
+                      <label>
+                        Unidades
+                        <input
+                          name="units"
+                          type="number"
+                          defaultValue="1"
+                          min="1"
+                          max={Math.min(99, i.stock)}
+                          required
+                        />
+                      </label>
+                      <button className="primary" disabled={busy}>
+                        Hacer pedido
+                      </button>
+                    </form>
+                  )}
+                </article>
+              ))}
+          </div>
+          {db && !items.some((i) => !i.minutes) && (
+            <p>Todavía no hay productos publicados.</p>
+          )}
+        </>
+      ) : tab === 2 ? (
+        <>
+          <h2>Mi actividad</h2>
+          {activity()}
+        </>
+      ) : (
+        <>
+          <h2>Mi negocio</h2>
+          <p>Tu identificador para unirte a un equipo · {uid}</p>
+          {shops
+            .filter(
+              (s) =>
+                s.owner_id === uid ||
+                staff.some((w) => w.account === uid && w.shop === s.id),
+            )
+            .map((s) => (
+              <section key={s.id}>
+                <h2>{s.name}</h2>
+                {s.owner_id === uid && (
+                  <>
+                    <p>
+                      Valor de operaciones completadas ·{" "}
+                      {currency(
+                        tickets
+                          .filter(
+                            (t) => t.shop === s.id && t.status === "Completado",
+                          )
+                          .reduce((a, t) => a + Number(t.amount), 0),
+                      )}
+                    </p>
+                    <div className="tiles">
+                      <article>
+                        <h3>Agregar profesional</h3>
+                        <form
+                          onSubmit={(e) => {
+                            const f = fields(e);
+                            void run(() =>
+                              db!.from("staff").insert({ ...f, shop: s.id }),
+                            );
+                          }}
+                        >
+                          <input
+                            name="name"
+                            placeholder="Nombre público"
+                            required
+                          />
+                          <label>
+                            ID de cuenta
+                            <input name="account" required defaultValue={uid} />
+                          </label>
+                          <button>Agregar al equipo</button>
+                        </form>
+                      </article>
+                      <article>
+                        <h3>Publicar en catálogo</h3>
+                        <form
+                          onSubmit={(e) => {
+                            const f = fields(e);
+                            void run(() =>
+                              db!.from("items").insert({ ...f, shop: s.id }),
+                            );
+                          }}
+                        >
+                          <input required name="name" placeholder="Nombre" />
+                          <label>
+                            Precio RD$
+                            <input
+                              type="number"
+                              min=".01"
+                              step=".01"
+                              name="price"
+                              required
+                            />
+                          </label>
+                          <label>
+                            Minutos (0 para producto)
+                            <input
+                              type="number"
+                              min="0"
+                              max="480"
+                              defaultValue="30"
+                              name="minutes"
+                              required
+                            />
+                          </label>
+                          <label>
+                            Inventario inicial
+                            <input
+                              type="number"
+                              min="0"
+                              name="stock"
+                              defaultValue="0"
+                              required
+                            />
+                          </label>
+                          <button>Publicar</button>
+                        </form>
+                      </article>
+                    </div>
+                  </>
+                )}
+                {staff
+                  .filter(
+                    (w) =>
+                      w.shop === s.id &&
+                      (w.account === uid || s.owner_id === uid),
+                  )
+                  .map((w) => (
+                    <aside key={w.id}>
+                      <h3>Horario de {w.name}</h3>
+                      <form
+                        onSubmit={(e) => {
+                          const f = fields(e);
+                          const mins = (v: string) =>
+                            Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
+                          void run(() =>
+                            db!
+                              .from("staff")
+                              .update({
+                                opens: mins(f.opens),
+                                closes: mins(f.closes),
+                                days: f.days.split(",").map(Number),
+                              })
+                              .eq("id", w.id),
+                          );
+                        }}
+                      >
+                        {(["opens", "closes"] as const).map((k) => (
+                          <label key={k}>
+                            {k === "opens" ? "Entrada" : "Salida"}
+                            <input
+                              type="time"
+                              name={k}
+                              required
+                              defaultValue={new Date(w[k] * 60000)
+                                .toISOString()
+                                .slice(11, 16)}
+                            />
+                          </label>
+                        ))}
+                        <label>
+                          Días (0 domingo a 6 sábado)
+                          <input
+                            name="days"
+                            pattern="[0-6](,[0-6])*"
+                            defaultValue={w.days.join(",")}
+                            required
+                          />
+                        </label>
+                        <button>Actualizar horario</button>
+                      </form>
+                    </aside>
+                  ))}
+                {activity(s.id)}
+              </section>
+            ))}
+          <aside>
+            <h3>Registrar barbería</h3>
+            <form
+              onSubmit={(e) => {
+                const f = fields(e);
+                void run(() => db!.from("shops").insert(f));
+              }}
+            >
+              {["Nombre", "Municipio", "Dirección", "Teléfono"].map(
+                (label, j) => (
+                  <input
+                    key={label}
+                    name={["name", "city", "address", "phone"][j]}
+                    placeholder={label}
+                    required
+                  />
+                ),
+              )}
+              <button className="primary" disabled={busy}>
+                Registrar
+              </button>
+            </form>
+          </aside>
+        </>
+      )}
+    </main>
+  );
+}

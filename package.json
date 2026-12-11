@@ -1,0 +1,16 @@
+{
+  "name": "barbergo",
+  "private": true,
+  "scripts": {
+    "build": "turbo build"
+  },
+  "packageManager": "pnpm@10.34.10",
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@playwright/test": "^1.66.0",
+    "pg": "^8.23.1",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.14",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,256 @@
+@import "tailwindcss";
+:root {
+  color-scheme: dark;
+  --bg: #101110;
+  --surface: #1a1c1a;
+  --ink: #fafbf8;
+  --muted: #b7bbb4;
+  --edge: #343832;
+  --lime: #b8f64a;
+}
+body:has(.light) {
+  color-scheme: light;
+  --bg: #f7f8f3;
+  --surface: white;
+  --ink: #141712;
+  --muted: #555950;
+  --edge: #d7dbd1;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px Arial,
+    sans-serif;
+}
+main {
+  width: min(1180px, 91%);
+  margin: auto;
+  padding-bottom: 60px;
+}
+header,
+nav,
+.row,
+form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+header {
+  justify-content: space-between;
+  padding: 23px 0;
+  border-bottom: 1px solid var(--edge);
+}
+button,
+input,
+select,
+textarea,
+.link {
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  background: var(--surface);
+  padding: 13px 17px;
+  min-width: 0;
+  color: var(--ink);
+}
+button,
+.link {
+  cursor: pointer;
+  font-weight: bold;
+  transition: transform 0.2s;
+}
+button:hover {
+  transform: translateY(-2px);
+  border-color: #84ae3d;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.logo,
+nav button {
+  border: 0;
+  background: none;
+  padding: 9px 4px;
+}
+.logo {
+  font-size: 28px;
+  letter-spacing: -1.6px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.logo svg {
+  margin-right: 9px;
+  background: var(--lime);
+  color: black;
+  border-radius: 10px;
+  padding: 5px;
+  width: 36px;
+  height: 36px;
+}
+strong,
+.active {
+  color: var(--lime);
+}
+.light strong,
+.light .active {
+  color: #477800;
+}
+.primary {
+  background: var(--lime);
+  color: #101110;
+  border-color: transparent;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 57% 43%;
+  align-items: center;
+  padding: 44px 0;
+}
+.art {
+  height: 440px;
+  background: radial-gradient(ellipse, #a1ec412c, transparent 69%);
+  position: relative;
+  isolation: isolate;
+}
+.art:before,
+.art:after {
+  content: "";
+  position: absolute;
+  inset: 30% 4%;
+  border: 1px solid #91bd493f;
+  border-radius: 100%;
+  transform: rotate(-35deg);
+  z-index: -1;
+}
+.art:after {
+  inset: 16%;
+  transform: rotate(35deg);
+}
+.fallback {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: #94ca44;
+}
+h1 {
+  font-size: clamp(50px, 6.8vw, 99px);
+  letter-spacing: -0.075em;
+  line-height: 0.94;
+  font-weight: 800;
+  margin: 24px 0;
+}
+h2 {
+  font-size: 32px;
+  letter-spacing: -1.3px;
+  font-weight: bold;
+  margin: 28px 0 18px;
+}
+h3 {
+  font-size: 21px;
+  font-weight: bold;
+  letter-spacing: -0.6px;
+}
+p,
+small,
+label {
+  color: var(--muted);
+  line-height: 1.5;
+}
+p {
+  margin: 10px 0 18px;
+}
+small {
+  letter-spacing: 2px;
+  font-weight: bold;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 16px;
+}
+article,
+aside {
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+aside {
+  margin: 15px 0;
+}
+article form,
+form.stack {
+  display: grid;
+  align-items: stretch;
+}
+label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+input,
+select,
+textarea {
+  background: var(--bg);
+  width: 100%;
+}
+form > input {
+  flex: 1 1 160px;
+}
+section {
+  padding: 12px 0;
+}
+nav {
+  gap: 21px;
+}
+@media (max-width: 760px) {
+  nav {
+    order: 4;
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .hero {
+    display: block;
+    position: relative;
+    padding: 30px 0;
+  }
+  .art {
+    position: absolute;
+    right: 0;
+    top: 32px;
+    width: 29%;
+    height: 165px;
+    z-index: -1;
+  }
+  .logo {
+    font-size: 22px;
+  }
+  header {
+    gap: 4px;
+  }
+  .hero h1 {
+    font-size: 11vw;
+  }
+  .hero form {
+    display: grid;
+  }
+  .hero p {
+    max-width: 95%;
+  }
+  button {
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}

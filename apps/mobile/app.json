@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "BarberGo",
+    "slug": "barbergo-do",
+    "scheme": "barbergo",
+    "plugins": ["expo-router", "expo-secure-store"],
+    "ios": { "bundleIdentifier": "do.barbergo.app" },
+    "android": { "package": "do.barbergo.app" }
+  }
+}

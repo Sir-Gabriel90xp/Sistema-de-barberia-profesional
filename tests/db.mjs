@@ -1,0 +1,67 @@
+import pg from "pg";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const url = process.env.TEST_DATABASE_URL;
+if (!url || !["localhost", "127.0.0.1"].includes(new URL(url).hostname))
+  throw Error("Usa una base local vacía");
+const pool = new pg.Pool({ connectionString: url });
+const root = await pool.connect();
+await root.query(
+  `create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key default gen_random_uuid());create function auth.uid() returns uuid language sql as $$ select current_setting('app.uid',true)::uuid $$;grant usage on schema auth to authenticated,anon;`,
+);
+await root.query(
+  readFileSync("supabase/migrations/202612110001_core.sql", "utf8"),
+);
+async function actor() {
+  const c = await pool.connect();
+  const id = (
+    await root.query("insert into auth.users default values returning id")
+  ).rows[0].id;
+  await c.query("set role authenticated;set app.uid='" + id + "'");
+  return async (sql, ...args) => (await c.query(sql, args)).rows;
+}
+const owner = await actor(),
+  a = await actor(),
+  b = await actor();
+const [{ id: s }] = await owner(
+  "insert into shops(name,address,phone) values('Prueba','Calle 1','8090000000') returning id",
+);
+await assert.rejects(
+  a("insert into items(shop,name,price,minutes) values($1,'Ataque',10,15)", s),
+);
+const [{ id: w }] = await owner(
+  "insert into staff(shop,name,days) values($1,'Test','{0,1,2,3,4,5,6}') returning id",
+  s,
+);
+const [{ id: i }, { id: p }] = await owner(
+  "insert into items(shop,name,price,minutes,stock) values($1,'Corte',500,30,0),($1,'Gel',250,0,1) returning id",
+  s,
+);
+const [x, y, z] = await a("select * from slots($1,$2,current_date+2)", w, i);
+async function race(run) {
+  const results = await Promise.allSettled([run(a), run(b)]);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  return results.find((r) => r.status === "fulfilled").value[0];
+}
+const t = await race((q) => q("select * from submit($1,$2,$3)", i, w, x.slot));
+await assert.rejects(a("select * from submit($1,$2,$3)", i, w, y.slot));
+await a("select * from submit($1,$2,$3)", i, w, z.slot);
+assert.equal((await owner("select * from tickets")).length, 2);
+assert.equal(
+  (await a("select * from tickets")).length +
+    (await b("select * from tickets")).length,
+  2,
+);
+await assert.rejects(b("select transition($1,'En curso')", t.id));
+const order = await race((q) => q("select * from submit($1)", p));
+assert.equal((await a("select stock from items where id=$1", p))[0].stock, 0);
+await owner("select transition($1,'Cancelado')", order.id);
+await assert.rejects(owner("select transition($1,'Cancelado')", order.id));
+assert.equal((await a("select stock from items where id=$1", p))[0].stock, 1);
+await a("select * from submit($1)", i);
+await assert.rejects(a("select * from submit($1)", i));
+assert.equal((await a("select queue_size($1) n", s))[0].n, "1");
+console.log(
+  "OK: acceso, reservas simultáneas, solapamiento, límites, pedidos, reposición y cola",
+);
+process.exit(0);
