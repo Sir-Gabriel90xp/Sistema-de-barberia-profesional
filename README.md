@@ -63,7 +63,7 @@ Los controles SQL incluyen dos conexiones simultáneas, horarios superpuestos, p
 
 ## Despliegue
 
-Para un entorno nuevo usa un proyecto de Supabase independiente. Revisa las cuatro migraciones y ejecuta supabase link --project-ref ID y supabase db push en el proyecto nuevo. Configura Site URL y las URL de retorno en Auth. En Vercel selecciona apps/web como raíz, habilita los archivos externos del monorepositorio y define NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY antes de volver a desplegar. Verifica el recorrido anterior en staging. Mantén main estable y usa ramas feature/ o fix/ con revisión por pull request.
+Para un entorno nuevo usa un proyecto de Supabase independiente. Revisa las cinco migraciones y ejecuta supabase link --project-ref ID y supabase db push en el proyecto nuevo. Configura Site URL y las URL de retorno en Auth. En Vercel selecciona apps/web como raíz, habilita los archivos externos del monorepositorio y define NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY antes de volver a desplegar. Verifica el recorrido anterior en staging. Mantén main estable y usa ramas feature/ o fix/ con revisión por pull request.
 
 ## Trabajo pendiente
 

@@ -396,3 +396,77 @@ details form {
   flex: none;
   min-width: max-content;
 }
+.bag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.basket {
+  background: var(--surface);
+  color: var(--ink);
+  width: min(480px, 100%);
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100%;
+  padding: 25px;
+  margin: 0 0 0 auto;
+  overflow: auto;
+  border: 1px solid var(--edge);
+}
+.basket::backdrop {
+  background: #0009;
+  backdrop-filter: blur(5px);
+}
+.basket form {
+  margin-top: 24px;
+}
+.basket p {
+  margin: 8px 0;
+}
+.line,
+.subtotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.line {
+  padding: 16px 0;
+  border-top: 1px solid var(--edge);
+}
+.line .row {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.line button {
+  padding: 9px 13px;
+}
+.history {
+  border-left: 2px solid var(--lime);
+  padding-left: 12px;
+  margin: 14px 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+@media (max-width: 480px) {
+  header .row {
+    gap: 5px;
+  }
+  header .row button {
+    padding: 10px 8px;
+  }
+  .basket {
+    padding: 18px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .basket[open] {
+    animation: slide 0.22s ease-out;
+  }
+  @keyframes slide {
+    from {
+      transform: translateX(100%);
+    }
+  }
+}

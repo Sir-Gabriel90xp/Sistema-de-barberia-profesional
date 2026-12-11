@@ -24,6 +24,9 @@ await root.query(
 await root.query(
   readFileSync("supabase/migrations/202612110004_invitation.sql", "utf8"),
 );
+await root.query(
+  readFileSync("supabase/migrations/202612110005_checkout.sql", "utf8"),
+);
 async function actor() {
   const c = await pool.connect();
   const id = (
@@ -140,4 +143,84 @@ assert.equal(
   0,
 );
 console.log("OK: invitación de un solo uso después de confirmar correo");
+const [{ id: other }] = await owner(
+  "insert into items(shop,name,price,minutes,stock) values($1,'Champú',100,0,2) returning id",
+  s,
+);
+await assert.rejects(
+  a("insert into shipping(shop,zone) values($1,'Centro')", s),
+);
+await owner(
+  "insert into shipping(shop,zone,fee,enabled) values($1,'Centro',75,true)",
+  s,
+);
+const basket = JSON.stringify([
+  { id: p, qty: 2 },
+  { id: other, qty: 1 },
+]);
+const submit = (client, key, total = 675, cart = basket) =>
+  client(
+    "select checkout($1,$2,$3,$4,'Calle Ocho 1','8090000000') as id",
+    s,
+    cart,
+    key,
+    total,
+  );
+await assert.rejects(submit(a, crypto.randomUUID(), 1));
+await assert.rejects(
+  submit(
+    a,
+    crypto.randomUUID(),
+    675,
+    JSON.stringify([
+      { id: p, qty: 1 },
+      { id: p, qty: 1 },
+    ]),
+  ),
+);
+const key = crypto.randomUUID();
+const a2 = await pool.connect();
+const [{ uid }] = await a("select auth.uid() uid");
+await a2.query("set role authenticated;set app.uid='" + uid + "'");
+const [[first], [retry]] = await Promise.all([
+  submit(a, key),
+  submit(async (sql, ...args) => (await a2.query(sql, args)).rows, key),
+]);
+assert.equal(first.id, retry.id);
+assert.equal((await a("select stock from items where id=$1", p))[0].stock, 2);
+assert.equal(
+  (await b("select destination from tickets where id=$1", first.id)).length,
+  0,
+);
+await assert.rejects(b("select transition($1,'Cancelado')", first.id));
+await a("select transition($1,'Cancelado')", first.id);
+await assert.rejects(a("select transition($1,'Cancelado')", first.id));
+assert.equal((await a("select stock from items where id=$1", p))[0].stock, 4);
+assert.equal(
+  (await a("select stock from items where id=$1", other))[0].stock,
+  2,
+);
+const [{ id: delivery }] = await submit(a, crypto.randomUUID());
+await assert.rejects(owner("select transition($1,'Completado')", delivery));
+for (const state of ["En curso", "Listo", "En camino", "Completado"])
+  await owner("select transition($1,$2)", delivery, state);
+assert.equal(
+  (await a("select timeline from tickets where id=$1", delivery))[0].timeline
+    .length,
+  5,
+);
+await owner("select collect($1)", delivery);
+assert.equal(
+  (await owner("select amount from cash_receipts where ticket=$1", delivery))[0]
+    .amount,
+  "675.00",
+);
+const pickup = await race((client) =>
+  client("select checkout($1,$2,$3,600) id", s, basket, crypto.randomUUID()),
+);
+for (const state of ["En curso", "Listo", "Completado"])
+  await owner("select transition($1,$2)", pickup.id, state);
+console.log(
+  "OK: carrito, doble envío concurrente, tarifa, privacidad, entrega, recogida y caja",
+);
 process.exit(0);

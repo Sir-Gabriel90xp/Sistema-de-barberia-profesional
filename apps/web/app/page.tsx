@@ -35,6 +35,7 @@ type Shop = {
   description: string | null;
   enabled: boolean;
 };
+import { useCart, Receipt, ShippingSettings, type OrderDetails } from "./Cart";
 type Worker = {
   id: string;
   name: string;
@@ -52,7 +53,7 @@ type Item = {
   minutes: number;
   stock: number;
 };
-type Ticket = {
+type Ticket = OrderDetails & {
   id: string;
   number: number;
   shop: string;
@@ -306,6 +307,16 @@ function App() {
       </form>
     </article>
   );
+  const cart = useCart(
+    uid,
+    items,
+    shops,
+    () => navigate(4),
+    () => {
+      navigate(2);
+      say("Pedido confirmado. Sigue su estado en Mi actividad.");
+    },
+  );
   function activity(s?: string) {
     const list = tickets
       .filter((t) => (s ? t.shop === s : t.customer === uid))
@@ -318,9 +329,13 @@ function App() {
             <small>
               {t.kind} #{t.number} · {t.status}
             </small>
-            <h3>
-              {items.find((i) => i.id === t.item)?.name} × {t.qty}
-            </h3>
+            {t.basket ? (
+              <Receipt ticket={t} />
+            ) : (
+              <h3>
+                {items.find((i) => i.id === t.item)?.name} × {t.qty}
+              </h3>
+            )}
             <p>
               {shops.find((x) => x.id === t.shop)?.name} · {currency(t.amount)}
               <br />
@@ -354,8 +369,14 @@ function App() {
               {(t.status === "Confirmado"
                 ? [...(s ? ["En curso"] : []), "Cancelado"]
                 : s && t.status === "En curso"
-                  ? ["Completado"]
-                  : []
+                  ? t.basket
+                    ? ["Listo", "Cancelado"]
+                    : ["Completado"]
+                  : s && t.status === "Listo"
+                    ? [t.destination ? "En camino" : "Completado"]
+                    : s && t.status === "En camino"
+                      ? ["Completado"]
+                      : []
               ).map((target) => (
                 <button
                   key={target}
@@ -367,8 +388,16 @@ function App() {
                   {target === "Cancelado"
                     ? "Cancelar"
                     : target === "En curso"
-                      ? "Iniciar"
-                      : "Completar"}
+                      ? t.basket
+                        ? "Preparar"
+                        : "Iniciar"
+                      : target === "Listo"
+                        ? "Marcar listo"
+                        : target === "En camino"
+                          ? "Enviar a domicilio"
+                          : t.basket
+                            ? "Marcar entregado"
+                            : "Completar"}
                 </button>
               ))}
             </div>
@@ -426,6 +455,7 @@ function App() {
       style={{ "--lime": color } as React.CSSProperties}
       className={light ? "light" : ""}
     >
+      {cart.panel}
       <header>
         <button
           className="logo"
@@ -451,6 +481,7 @@ function App() {
           ))}
         </nav>
         <div className="row">
+          {cart.trigger}
           <button
             aria-label="Cambiar tema"
             onClick={() => {
@@ -467,6 +498,7 @@ function App() {
                 ? run(async () => {
                     const r = await db!.auth.signOut();
                     if (!r.error) {
+                      cart.clear();
                       qc.clear();
                       navigate(0);
                     }
@@ -712,9 +744,9 @@ function App() {
                     <button
                       className="primary"
                       disabled={busy}
-                      onClick={() => submit(i.id)}
+                      onClick={() => cart.add(i)}
                     >
-                      Pedir una unidad · Pago en local
+                      Agregar al carrito
                     </button>
                   )}
                 </article>
@@ -859,7 +891,7 @@ function App() {
       ) : tab === 1 ? (
         <>
           <h2>Tienda</h2>
-          <p>Recoge y paga en el negocio.</p>
+          <p>Recoge en el local o elige entrega si el negocio la ofrece.</p>
           <div className="tiles">
             {items
               .filter((i) => !i.minutes && visible.some((s) => s.id === i.shop))
@@ -872,9 +904,7 @@ function App() {
                   </p>
                   {i.stock > 0 && (
                     <form
-                      onSubmit={(e) =>
-                        submit(i.id, { units: Number(fields(e).units) })
-                      }
+                      onSubmit={(e) => cart.add(i, Number(fields(e).units))}
                     >
                       <label>
                         Unidades
@@ -888,7 +918,7 @@ function App() {
                         />
                       </label>
                       <button className="primary" disabled={busy}>
-                        Hacer pedido
+                        Agregar al carrito
                       </button>
                     </form>
                   )}
@@ -925,6 +955,9 @@ function App() {
             .map((s) => (
               <section key={s.id}>
                 <h2>{s.name}</h2>
+                {s.owner_id === uid && (
+                  <ShippingSettings shop={s.id} uid={uid} />
+                )}
                 {s.owner_id === uid && (
                   <>
                     <p>

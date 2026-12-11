@@ -55,3 +55,55 @@ test("Manifiesto e iconos instalables", async ({ request }) => {
   for (const icon of m.icons)
     expect((await request.get(base + icon.src)).ok()).toBeTruthy();
 });
+test("Carrito móvil con dos artículos, tarifa y recuperación de sesión", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const fixtures: Record<string, unknown[]> = {
+    directory: [
+      {
+        id: "local",
+        name: "Negocio de prueba",
+        world: "market",
+        enabled: true,
+        city: "Bayaguana",
+        specialty: "Colmado",
+        address: "Calle de prueba",
+      },
+    ],
+    items: [
+      { id: "1", shop: "local", name: "Pan", price: 20, stock: 10, minutes: 0 },
+      { id: "2", shop: "local", name: "Agua", price: 40, stock: 5, minutes: 0 },
+    ],
+    shipping: [{ shop: "local", enabled: true, fee: 75, zone: "Centro" }],
+  };
+  await page.route("**/rest/v1/**", (route) =>
+    route.fulfill({
+      json:
+        fixtures[new URL(route.request().url()).pathname.split("/").pop()!] ||
+        [],
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Tienda" }).click();
+  if (await page.getByText(/Falta configurar Supabase/).count())
+    test.skip(true, "Necesita URL pública de prueba");
+  const add = page.getByRole("button", { name: "Agregar al carrito" });
+  await add.first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Agregar una unidad de Pan").click();
+  await dialog.getByText("Cerrar").click();
+  await add.last().click();
+  await dialog.getByText("A domicilio").click();
+  await expect(dialog.getByText("RD$ 155")).toBeVisible();
+  await dialog.getByText("Entrar para continuar").click();
+  await expect(page.getByText("Tu cuenta")).toBeVisible();
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByLabel("Carrito, 3 unidades").click();
+  await expect(
+    dialog.getByRole("heading", { name: "Total RD$ 80" }),
+  ).toBeVisible();
+  await dialog.getByText("Vaciar carrito").click();
+  await expect(dialog.getByText(/Agrega productos/)).toBeVisible();
+});

@@ -8,3 +8,5 @@ Aplica las migraciones por orden en una instancia nueva. En la instancia existen
 4. invitation añade una invitación administrativa de un solo uso en el esquema privado. Solo un operador de confianza puede emitirla. El registro confirmado consume la invitación dentro de la misma transacción.
 
 Usa un entorno desechable para ensayos. Para revertir la interfaz, usa la rama de respaldo. No reviertas la base eliminando columnas o tablas con actividad.
+
+5. checkout añade shipping y amplía tickets con la cesta, la tarifa, los datos de entrega, el historial y la referencia única por comprador. La dirección y el teléfono se guardan en el comprobante privado. El cliente y el propietario pueden consultarlos. No existe acceso público para repartidores.
