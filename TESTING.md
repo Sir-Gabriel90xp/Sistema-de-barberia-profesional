@@ -15,3 +15,5 @@ Al bloquear MP4 y WebM se verifica que el directorio siga disponible sin otra an
 Se prueba la pulsación explícita en ambas orientaciones con movimiento reducido. Se verifican el archivo elegido, la orientación y dos fotogramas decodificados distintos separados por más de 750 ms.
 
 En la ficha de Barbería se comprueba que la foto no tape las iniciales, el cursor cambie con dos pulsaciones, el filtro de barba funcione y el cursor normal vuelva al salir.
+
+Se comprueba el texto de la marca, el brillo al pasar el puntero sin WebGL con 2 GB simulados y el regreso al directorio desde el logo.

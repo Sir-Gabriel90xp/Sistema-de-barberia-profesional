@@ -65,3 +65,7 @@ Solo se reproduce el clip de la orientación correspondiente al entrar. La salid
 ## Interacciones de CercaGoBarber
 
 El monograma queda por delante de la foto de portada. En Barbería el cursor nativo de tijeras se cierra por 160 ms con el botón principal y los controles responden al pasar y al pulsar. Se conserva el cursor de texto en campos de escritura. El icono del encabezado incorpora ElectricLogo de React Bits, limitado a equipos de escritorio en modo completo y con WebGL 2. La versión ligera mantiene el icono SVG.
+
+## Contornos eléctricos de los logos
+
+CercaGo, CercaGoBarber y los monogramas de los comercios usan ElectricLogo de React Bits. La máscara sigue la tipografía y los iconos reales. El efecto violeta se intensifica al pasar el puntero o pulsar. Se mantiene el contenido HTML original para navegación y lectura. El modo ligero usa sombras CSS y el modo de movimiento reducido evita WebGL.

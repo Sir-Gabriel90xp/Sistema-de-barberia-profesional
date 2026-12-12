@@ -9,7 +9,7 @@ import './ElectricLogo.css';
 const BOLT = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M39 3 12 37h17l-4 24 27-34H35z" fill="#fff"/></svg>'
 )}`;
-const RASTER = 160;
+const RASTER = 360;
 const CELL = 4;
 const FAR = 1e20;
 const ARCS = 5;
@@ -163,6 +163,12 @@ const traceShape = image => {
   }
   if (right < 0) return null;
 
+  // A generated mask includes the exact margins of the original HTML logo.
+  if (image.dataset.aligned) {
+    left = top = 0;
+    right = w - 1;
+    bottom = h - 1;
+  }
   const logoWidth = right - left + 1;
   const logoHeight = bottom - top + 1;
   const pad = Math.ceil(Math.max(logoWidth, logoHeight) * 0.25) + 2;
@@ -633,6 +639,7 @@ const ElectricLogo = ({
     const image = new Image();
     image.crossOrigin = 'anonymous';
     image.decoding = 'async';
+    if (scale === 1) image.dataset.aligned = 'true';
     image.onload = () => {
       if (!alive) return;
       let traced = null;
@@ -648,7 +655,7 @@ const ElectricLogo = ({
       alive = false;
       image.onload = null;
     };
-  }, [src]);
+  }, [src, scale]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -788,7 +795,7 @@ const ElectricLogo = ({
         fit,
         ox: width / 2 - (shape.pad + shape.logoWidth / 2) * fit,
         oy: height / 2 - (shape.pad + shape.logoHeight / 2) * fit,
-        unit: (Math.max(shape.logoWidth, shape.logoHeight) * fit) / 100
+        unit: Math.min(0.72, (Math.max(shape.logoWidth, shape.logoHeight) * fit) / 100)
       };
     };
 
@@ -990,10 +997,11 @@ const ElectricLogo = ({
     const onLeave = () => {
       pointer.over = false;
     };
-    container.addEventListener('pointermove', onMove);
-    container.addEventListener('pointerdown', onDown);
-    container.addEventListener('pointerleave', onLeave);
-    container.addEventListener('pointercancel', onLeave);
+    const pointerTarget = container.closest('.logo, .monogram') || container;
+    pointerTarget.addEventListener('pointermove', onMove);
+    pointerTarget.addEventListener('pointerdown', onDown);
+    pointerTarget.addEventListener('pointerleave', onLeave);
+    pointerTarget.addEventListener('pointercancel', onLeave);
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
@@ -1011,10 +1019,10 @@ const ElectricLogo = ({
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
-      container.removeEventListener('pointermove', onMove);
-      container.removeEventListener('pointerdown', onDown);
-      container.removeEventListener('pointerleave', onLeave);
-      container.removeEventListener('pointercancel', onLeave);
+      pointerTarget.removeEventListener('pointermove', onMove);
+      pointerTarget.removeEventListener('pointerdown', onDown);
+      pointerTarget.removeEventListener('pointerleave', onLeave);
+      pointerTarget.removeEventListener('pointercancel', onLeave);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
     };

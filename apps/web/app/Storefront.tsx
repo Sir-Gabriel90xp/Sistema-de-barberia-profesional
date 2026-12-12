@@ -1,3 +1,4 @@
+import { LogoEdge } from "./LogoEdge";
 import { useState, type ReactNode } from "react";
 import {
   ArrowLeft,
@@ -38,6 +39,7 @@ export function StoreBanner({
       </div>
       <div className="store-title">
         <div aria-hidden className="monogram">
+          <LogoEdge identity={name} badge />
           {name
             .split(" ")
             .filter((s) => s.length > 2 && s.toLowerCase() !== "del")

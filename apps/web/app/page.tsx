@@ -1,5 +1,6 @@
 "use client";
-import { BarberMark, BarberClicks } from "./BarberInteraction";
+import { LogoEdge } from "./LogoEdge";
+import { BarberClicks } from "./BarberInteraction";
 import { BarberTransition } from "./BarberTransition";
 import { demos } from "./demos";
 import { DemoStore, Samples, StoreBanner } from "./Storefront";
@@ -18,6 +19,7 @@ import {
   Star,
   SunMoon,
   MapPin,
+  Scissors,
 } from "lucide-react";
 import {
   QueryClient,
@@ -522,7 +524,8 @@ function App() {
             navigate(0);
           }}
         >
-          {inBarber ? <BarberMark /> : <MapPin />}
+          <LogoEdge identity={inBarber ? "CercaGoBarber" : "CercaGo"} />
+          {inBarber ? <Scissors /> : <MapPin />}
           Cerca<strong>Go</strong>
           {inBarber && <span>Barber</span>}
         </button>

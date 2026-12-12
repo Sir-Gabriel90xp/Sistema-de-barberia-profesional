@@ -375,3 +375,22 @@ test("Barbería deja el logo sobre la foto y corta con cada clic", async ({
   await expect(page.locator("main")).toHaveAttribute("data-barber", "false");
   await expect(page.locator("body")).not.toHaveCSS("cursor", /shears/);
 });
+
+test("Los logos conservan su texto y desactivan WebGL en equipos de 2 GB", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "deviceMemory", { value: 2 }),
+  );
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("http://127.0.0.1:3100/?demo=food", {
+    waitUntil: "networkidle",
+  });
+  await expect(page.locator(".logo")).toContainText("CercaGo");
+  await expect(page.locator(".logo-edge")).toHaveCount(2);
+  await expect(page.locator(".logo-edge canvas")).toHaveCount(0);
+  await page.locator(".monogram").hover();
+  await expect(page.locator(".monogram")).not.toHaveCSS("text-shadow", "none");
+  await page.locator(".logo").click();
+  await expect(page.locator(".worlds")).toBeVisible();
+});
