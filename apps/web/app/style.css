@@ -1130,3 +1130,75 @@ header .location button {
     display: none;
   }
 }
+
+/* The logo, controls and photography change together. The supplied video
+   retains its original colors and sits outside these image filters. */
+body:has(main[data-barber="true"]) {
+  --red: #000;
+  --accent: #fff;
+  --ink: #fff;
+  --bg: #0b0b0b;
+  --surface: #1c1c1c;
+  --muted: #bbb;
+  --edge: #393939;
+  accent-color: var(--ink);
+}
+body:has(main.light[data-barber="true"]) {
+  --accent: #000;
+  --ink: #080808;
+  --bg: #fff;
+  --surface: #f3f3f3;
+  --muted: #595959;
+  --edge: #dedede;
+}
+main[data-barber="true"] .logo span {
+  font-weight: 500;
+  margin-left: 2px;
+}
+main[data-barber="true"] :is(img, .store-photo) {
+  filter: grayscale(1);
+}
+main[data-barber="true"]
+  :is(
+    .samples small,
+    .dish small,
+    .demo-tag,
+    .monogram,
+    .dish i,
+    .primary,
+    .worlds button[aria-pressed="true"]
+  ) {
+  background: var(--ink);
+  color: var(--bg);
+}
+main[data-barber="true"] header .row .primary {
+  background: white;
+  color: black;
+}
+main[data-barber="true"] .worlds button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+main[data-barber="true"] .finder {
+  background: white;
+}
+main[data-barber="true"] .finder input {
+  color: black;
+}
+main[data-barber="true"] .finder input::placeholder {
+  color: #555;
+}
+main[data-barber="true"] .finder:focus-within {
+  box-shadow: 0 0 0 3px #999;
+}
+main[data-barber="true"] .shop-tabs button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+@media (max-width: 420px) {
+  main[data-barber="true"] .logo {
+    font-size: 18px;
+  }
+  main[data-barber="true"] header {
+    gap: 7px;
+  }
+}

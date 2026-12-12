@@ -29,7 +29,7 @@ test("API rechaza fechas y UUID inválidos", async ({ request }) => {
     ).status(),
   ).toBe(400);
 });
-test("BarberGo y navegación entre sectores", async ({ page }) => {
+test("Barberías y navegación entre sectores", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
   expect(
@@ -41,7 +41,7 @@ test("BarberGo y navegación entre sectores", async ({ page }) => {
   ).toBeTruthy();
   await page.getByRole("button", { name: "Belleza", exact: true }).click();
   await page.getByRole("button", { name: "Barbería", exact: true }).click();
-  await expect(page.locator("h1")).toContainText("BarberGo");
+  await expect(page.locator("h1")).toContainText("Barberías");
   await page.getByRole("button", { name: "Comida", exact: true }).click();
   await page.getByRole("button", { name: "Pizzería", exact: true }).click();
   await expect(page.locator("h1")).toContainText("Pizzería");
@@ -61,7 +61,7 @@ test("Manifiesto e iconos instalables", async ({ request }) => {
     expect((await request.get(base + icon.src)).ok()).toBeTruthy();
 });
 
-test("2 GB con ocho núcleos mantiene la vista ligera en los ocho sectores", async ({
+test("2 GB con ocho núcleos mantiene la vista ligera en los nueve sectores", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 820 });
@@ -71,8 +71,8 @@ test("2 GB con ocho núcleos mantiene la vista ligera en los ocho sectores", asy
   });
   await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
   const buttons = page.locator(".worlds button");
-  await expect(buttons).toHaveCount(9);
-  for (let i = 1; i <= 8; i++) {
+  await expect(buttons).toHaveCount(10);
+  for (let i = 1; i <= 9; i++) {
     await buttons.nth(i).click();
     await expect(buttons.nth(i)).toHaveAttribute("aria-pressed", "true");
 
@@ -90,7 +90,7 @@ test("Explorar especialidades desde fotos y buscar sin acentos", async ({
 }) => {
   await page.setViewportSize({ width: 360, height: 810 });
   await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
-  await expect(page.locator(".worlds img")).toHaveCount(8);
+  await expect(page.locator(".worlds img")).toHaveCount(9);
   expect(
     await page
       .locator(".worlds img")
@@ -99,7 +99,7 @@ test("Explorar especialidades desde fotos y buscar sin acentos", async ({
       ),
   ).toBe(true);
   await page.getByRole("button", { name: "Barberías", exact: true }).click();
-  await expect(page.locator("h1")).toContainText("BarberGo");
+  await expect(page.locator("h1")).toContainText("Barberías");
   await page.getByRole("button", { name: "Explorar", exact: true }).click();
   await page.getByRole("searchbox").fill("pizzeria");
   await page.getByRole("button", { name: "Pizzería", exact: true }).click();
@@ -122,7 +122,7 @@ test("Carrusel de categorías con flechas", async ({ page }) => {
     .poll(() => rail.evaluate((el) => el.scrollLeft))
     .toBeGreaterThan(10);
 });
-test("Ocho comercios temporales con pedidos y reservas aislados", async ({
+test("Nueve comercios temporales con pedidos y reservas aislados", async ({
   page,
 }) => {
   const writes: string[] = [];
@@ -134,7 +134,7 @@ test("Ocho comercios temporales con pedidos y reservas aislados", async ({
   const links = await page
     .locator(".samples a")
     .evaluateAll((nodes) => nodes.map((n) => (n as HTMLAnchorElement).href));
-  expect(new Set(links).size).toBe(8);
+  expect(new Set(links).size).toBe(9);
   for (const link of links) {
     await page.goto(link);
     await expect(page.locator(".demo-tag")).toBeVisible();
@@ -170,7 +170,7 @@ test("La Casa del suager permite filtrar y recalcular el carrito", async ({
   await page.getByRole("button", { name: "Vaciar" }).click();
   await expect(page.getByText("Tu pedido está vacío")).toBeVisible();
   await page.getByRole("button", { name: "Volver", exact: true }).click();
-  await expect(page.locator(".samples a")).toHaveCount(8);
+  await expect(page.locator(".samples a")).toHaveCount(9);
 });
 
 test("Barbería reproduce al entrar, salir y volver de inmediato", async ({
@@ -187,7 +187,7 @@ test("Barbería reproduce al entrar, salir y volver de inmediato", async ({
   for (const direction of ["enter", "exit", "enter"]) {
     await page
       .getByRole("button", {
-        name: direction === "exit" ? "Todos" : "Barbería",
+        name: direction === "exit" ? "Belleza" : "Barbería",
         exact: true,
       })
       .click();
@@ -202,7 +202,7 @@ test("Barbería reproduce al entrar, salir y volver de inmediato", async ({
     await skip.click();
     await expect(page.locator("video")).toHaveCount(0);
   }
-  await page.locator('.samples a[href="?demo=beauty"]').click();
+  await page.locator('.samples a[href="?demo=barber"]').click();
   await expect(page.locator(".demo-tag")).toBeVisible();
   await expect(page.locator("video")).toHaveCount(0);
   await page.locator('footer a[href="?demo=food"]').click();
@@ -229,3 +229,61 @@ test("Barbería respeta movimiento reducido y no pide el video", async ({
   await expect(page.locator(".samples")).toBeVisible();
   expect(requests).toEqual([]);
 });
+
+for (const width of [375, 1440]) {
+  test(
+    "Barbería independiente, paleta y regreso " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+      if (width === 375) await page.getByLabel("Cambiar tema").click();
+      const sectors = page.locator(".worlds");
+      const beauty = sectors.getByRole("button", {
+        name: "Belleza",
+        exact: true,
+      });
+      const barber = sectors.getByRole("button", {
+        name: "Barbería",
+        exact: true,
+      });
+      const header = page.locator("header");
+      const original = await header.evaluate(
+        (e) => getComputedStyle(e).backgroundColor,
+      );
+      await beauty.click();
+      await expect(page.locator(".kinds")).not.toContainText("Barbería");
+      await expect(page.locator(".samples")).toContainText("Salón del suager");
+      await expect(page.locator(".samples")).not.toContainText(
+        "Barbería del suager",
+      );
+      await barber.click();
+      await expect(header).toHaveCSS("background-color", "rgb(0, 0, 0)");
+      await expect(page.locator(".samples a")).toHaveCount(1);
+      await expect(page.locator(".samples")).toContainText(
+        "Barbería del suager",
+      );
+      await expect(page.locator(".samples img")).toHaveCSS(
+        "filter",
+        "grayscale(1)",
+      );
+      expect(
+        await page.evaluate(() => document.body.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      await page.locator(".samples a").click();
+      await expect(page.locator(".store-photo")).toHaveCSS(
+        "filter",
+        "grayscale(1)",
+      );
+      await page.locator(".dish").first().click();
+      await expect(page.locator(".basket .primary")).toHaveCSS(
+        "background-color",
+        width === 375 ? "rgb(255, 255, 255)" : "rgb(8, 8, 8)",
+      );
+      await page.getByRole("button", { name: "Volver", exact: true }).click();
+      await beauty.click();
+      await expect(header).toHaveCSS("background-color", original);
+      await expect(page.locator(".samples img")).toHaveCSS("filter", "none");
+    },
+  );
+}

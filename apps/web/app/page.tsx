@@ -7,6 +7,7 @@ import initialWorlds from "./worlds.json";
 import { useState, useEffect, FormEvent } from "react";
 import { Browse, normalize, photo } from "./Browse";
 import {
+  Scissors,
   Search,
   Compass,
   ShoppingBag,
@@ -111,12 +112,28 @@ function Position({ receipt }: { receipt: string }) {
   });
   return q.data ? <p>Posición en la fila · {q.data}</p> : null;
 }
+// Existing shops and receipts keep their database identifiers. Only the
+// storefront and registration picker split the two destinations.
+function sectorFor(code: string, specialty: string) {
+  if (code === "beauty" && specialty === "Barbería") return "barber";
+  return code;
+}
+function splitBeauty(w: World): World[] {
+  if (w.code !== "beauty" || !w.types.includes("Barbería")) return [w];
+  return [
+    { ...w, types: w.types.filter((t) => t !== "Barbería") },
+    { ...w, code: "barber", name: "Barbería", types: ["Barbería"] },
+  ];
+}
 function App() {
   const [demoCode, preview] = useState("");
   const [inside, searchShop] = useState("");
   useEffect(() => {
     function syncDemo() {
-      preview(new URLSearchParams(location.search).get("demo") || "");
+      const params = new URLSearchParams(location.search);
+      const code = params.get("demo");
+      // Older shared links used the beauty code for the barber demo.
+      preview(code === "beauty" ? "barber" : code || "");
     }
     syncDemo();
     window.addEventListener("popstate", syncDemo);
@@ -173,9 +190,10 @@ function App() {
     places = useRows<Place>("places", uid);
   const active = (worlds.data ?? initialWorlds)
     .filter((w) => w.enabled)
-    .sort((a, b) => a.rank - b.rank);
+    .sort((a, b) => a.rank - b.rank)
+    .flatMap(splitBeauty);
   const current = active.find((w) => w.code === world);
-  const barber = world === "beauty" && type === "Barbería";
+  const barber = world === "barber";
 
   const cities = (places.data || []).filter((p) => p.enabled);
   useEffect(() => {
@@ -434,7 +452,7 @@ function App() {
   const visible = shops.filter(
     (s) =>
       s.enabled &&
-      (!current || s.world === world) &&
+      (!current || sectorFor(s.world, s.specialty) === world) &&
       (!type || s.specialty === type) &&
       (!fav || favorites.some((f) => f.shop === s.id)) &&
       (!city || s.city === city) &&
@@ -449,7 +467,7 @@ function App() {
   );
   function selectSector(code: string, specialty = "") {
     setWorld(code);
-    setType(specialty);
+    setType(code === "barber" ? "" : specialty);
     find("");
     filter(false);
     requestAnimationFrame(() => {
@@ -470,8 +488,8 @@ function App() {
     (d) =>
       !fav &&
       (!city || city === "Bayaguana") &&
-      active.some((w) => w.code === d.code) &&
-      (!current || d.code === world) &&
+      active.some((w) => w.code === (d.sector ?? d.code)) &&
+      (!current || (d.sector ?? d.code) === world) &&
       (!type || d.specialty === type) &&
       normalize(
         [d.name, d.specialty, ...d.lines.map((l) => l[1])].join(" "),
@@ -485,17 +503,14 @@ function App() {
     tab === 1
       ? items.filter((i) => !i.minutes && visible.some((s) => s.id === i.shop))
       : [];
+  const inBarber = demo
+    ? demo.code === "barber"
+    : shop
+      ? sectorFor(shop.world, shop.specialty) === "barber"
+      : tab < 2 && barber;
   return (
-    <main className={light ? "light" : ""}>
-      <BarberTransition
-        inside={
-          demo
-            ? demo.specialty === "Barbería"
-            : shop
-              ? shop.specialty === "Barbería"
-              : tab < 2 && barber
-        }
-      />
+    <main className={light ? "light" : ""} data-barber={inBarber}>
+      <BarberTransition inside={inBarber} />
       <header>
         <button
           className="logo"
@@ -504,8 +519,9 @@ function App() {
             navigate(0);
           }}
         >
-          <MapPin />
+          {inBarber ? <Scissors /> : <MapPin />}
           Cerca<strong>Go</strong>
+          {inBarber && <span>Barber</span>}
         </button>
         {browsing && (
           <>
@@ -612,7 +628,7 @@ function App() {
               );
             })}
           </div>
-          {current && (
+          {current && !barber && (
             <div className="kinds" key={world}>
               <button aria-pressed={!type} onClick={() => setType("")}>
                 Todos
@@ -674,7 +690,7 @@ function App() {
                 : fav
                   ? "Mis favoritos"
                   : barber
-                    ? "BarberGo · Barberías"
+                    ? "Barberías"
                     : type || current?.name || "Explora"}
               {city && " en " + city}
             </h1>
@@ -750,7 +766,7 @@ function App() {
                 </button>
               </div>
             )}
-          {!fav && !search.trim() && !type && (
+          {!barber && !fav && !search.trim() && !type && (
             <Browse
               active={current ? [current] : active}
               query=""
@@ -1223,6 +1239,7 @@ function App() {
             <form
               onSubmit={(e) => {
                 const f = fields(e);
+                if (f.world === "barber") f.world = "beauty";
                 void run(() => db!.from("shops").insert(f));
               }}
             >
@@ -1243,7 +1260,7 @@ function App() {
               </label>
               <label>
                 Especialidad
-                <select name="specialty" required>
+                <select key={newWorld} name="specialty" required>
                   {active
                     .find((w) => w.code === newWorld)
                     ?.types.map((t) => (

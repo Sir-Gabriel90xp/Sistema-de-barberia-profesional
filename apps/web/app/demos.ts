@@ -8,6 +8,7 @@ type Line = [
 ];
 export type Demo = {
   code: string;
+  sector?: string;
   name: string;
   specialty: string;
   cover: string;
@@ -112,7 +113,45 @@ export const demos: Demo[] =
           ],
         },
         {
-          code: "beauty",
+          code: "salon",
+          sector: "beauty",
+          name: "Salón del suager",
+          specialty: "Salón",
+          cover: "beauty",
+          reservation: true,
+          lines: [
+            [
+              "Cabello",
+              "Lavado y secado",
+              "Lavado, acondicionador y secado a blower · 50 min.",
+              550,
+              "beauty",
+            ],
+            [
+              "Cabello",
+              "Tratamiento hidratante",
+              "Mascarilla y masaje capilar · 35 min.",
+              650,
+              "beauty",
+            ],
+            [
+              "Uñas",
+              "Manicura en gel",
+              "Preparación de uñas y esmaltado en gel · 45 min.",
+              700,
+              "nails",
+            ],
+            [
+              "Spa",
+              "Masaje relajante",
+              "Masaje de cuello y espalda · 30 min.",
+              850,
+              "spa",
+            ],
+          ],
+        },
+        {
+          code: "barber",
           name: "Barbería del suager",
           specialty: "Barbería",
           cover: "barber",

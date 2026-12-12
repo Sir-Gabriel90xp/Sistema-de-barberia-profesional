@@ -43,3 +43,9 @@ El selector de municipio puede sugerir un centro urbano próximo con permiso del
 ## Transición de Barbería
 
 Al entrar en Barbería o salir hacia otro apartado se reproduce el clip CercaGoBarber de tres segundos, sin audio. El centro del video se conserva en un recorte cuadrado para evitar bandas verticales en escritorio. Se sirve MP4 con alternativa WebM solo al activar la transición. Se puede omitir con el botón o Escape. No hay intervalo de espera entre reproducciones. Pasar del filtro de barberías a un local del mismo tipo mantiene el apartado activo. La preferencia del sistema de reducir movimiento desactiva la descarga.
+
+## Barbería independiente
+
+La web separa Barbería de Belleza en el directorio y el registro. Los datos siguen usando la categoría Barbería del sector original en Supabase. CercaGoBarber cambia la interfaz a blanco y negro y restaura el tema anterior al salir. La transición de tijeras se reproduce en ambos sentidos sin espera entre visitas.
+
+Bayaguana incluye dos fichas de prueba separadas, ?demo=barber y ?demo=salon. El enlace anterior ?demo=beauty sigue abriendo la barbería.
