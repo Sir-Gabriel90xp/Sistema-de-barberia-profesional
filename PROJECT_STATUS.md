@@ -53,3 +53,7 @@ Bayaguana incluye dos fichas de prueba separadas, ?demo=barber y ?demo=salon. El
 ## Transición al pulsar Barbería
 
 Cada pulsación de la tarjeta inicia el corte, incluso si el sector sigue seleccionado. Las tijeras SVG aparecen mientras carga el video y completan la transición si falla la reproducción. Con movimiento reducido se muestra la marca fija durante medio segundo sin descargar video.
+
+## Videos de Barbería para móvil y PC
+
+El botón usa los dos clips en blanco y negro aportados por el usuario, en vertical u horizontal según la ventana. Se conserva el encuadre original y la duración de 3 segundos a 24 fps. Cada versión tiene MP4 y WebM sin audio a 720p. Las rutas antiguas siguen disponibles para clientes con la versión anterior. El toque explícito reproduce la transición incluso con movimiento reducido. Los enlaces automáticos respetan esa preferencia. La reproducción se puede omitir.

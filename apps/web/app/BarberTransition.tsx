@@ -12,17 +12,25 @@ export function BarberTransition({
   const previous = useRef({ inside: false, press: 0 });
   const [cut, setCut] = useState<null | {
     direction: string;
-    reduced: boolean;
+    layout: string;
     press: number;
   }>(null);
   useLayoutEffect(() => {
     if (previous.current.inside === inside && previous.current.press === press)
       return;
+    const tapped = previous.current.press !== press;
     previous.current = { inside, press };
+    // Keep automatic navigation quiet, but honor an explicit tap on the tile.
+    if (!tapped && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setCut(null);
+      return;
+    }
     setCut({
       direction: inside ? "enter" : "exit",
       press,
-      reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      layout: matchMedia("(orientation: portrait)").matches
+        ? "mobile"
+        : "desktop",
     });
   }, [inside, press]);
   return (
@@ -38,11 +46,11 @@ export function BarberTransition({
 
 function Clip({
   direction,
-  reduced,
+  layout,
   dismiss,
 }: {
   direction: string;
-  reduced: boolean;
+  layout: string;
   dismiss: () => void;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -60,19 +68,28 @@ function Clip({
     };
     // The inline scissors start immediately and finish on their own if
     // playback is blocked or both sources are slow.
-    let timeout = window.setTimeout(end, reduced ? 500 : 1800);
-    const started = () => {
-      if (!active) return;
-      clearTimeout(timeout);
-      timeout = window.setTimeout(end, 3900);
+    let timeout = window.setTimeout(end, 2800);
+    // Some browsers fire "playing" before decoding any moving frames.
+    // Keep the scissors visible until the clock advances, and recover on stalls.
+    let last = 0;
+    let stall: number;
+    const progress = () => {
+      if (!active || !video || video.currentTime <= last) return;
+      if (!last) {
+        clearTimeout(timeout);
+        timeout = window.setTimeout(end, 4800);
+      }
+      last = video.currentTime;
       show(true);
+      clearTimeout(stall);
+      stall = window.setTimeout(() => show(false), 850);
     };
     document.addEventListener("keydown", escape);
     document.addEventListener("visibilitychange", end);
     motion.addEventListener("change", end);
     if (video) {
       video.muted = true;
-      video.addEventListener("playing", started, { once: true });
+      video.addEventListener("timeupdate", progress);
       video.play().catch(() => {
         if (active) show(false);
       });
@@ -83,10 +100,11 @@ function Clip({
       document.removeEventListener("keydown", escape);
       document.removeEventListener("visibilitychange", end);
       motion.removeEventListener("change", end);
-      video?.removeEventListener("playing", started);
+      clearTimeout(stall);
+      video?.removeEventListener("timeupdate", progress);
       video?.pause();
     };
-  }, [reduced]);
+  }, []);
   return (
     <div
       className="barber-cut"
@@ -105,7 +123,7 @@ function Clip({
             strokeLinecap="round"
           >
             <path d="M140 2 Q128 50 140 110" stroke="white" strokeWidth="2" />
-            {["#ff3441", "white"].map((color, i) => (
+            {["#aaa", "white"].map((color) => (
               <g key={color} stroke={color}>
                 <circle cx="48" cy="56" r="17" />
                 <path d="M65 56 H108 L211 56 Q159 65 108 59Z" fill={color} />
@@ -122,29 +140,27 @@ function Clip({
           </svg>
         </div>
       )}
-      {!reduced && (
-        <>
-          <video
-            ref={ref}
-            muted
-            playsInline
-            disablePictureInPicture
-            aria-hidden="true"
-            onEnded={dismiss}
-            onError={() => show(false)}
-          >
-            <source src="/barber-cut.mp4" type="video/mp4" />
-            <source src="/barber-cut.webm" type="video/webm" />
-          </video>
-          <button
-            type="button"
-            onClick={dismiss}
-            aria-label="Omitir transición de Barbería"
-          >
-            Omitir
-          </button>
-        </>
-      )}
+
+      <video
+        ref={ref}
+        autoPlay
+        muted
+        playsInline
+        disablePictureInPicture
+        aria-hidden="true"
+        onEnded={dismiss}
+        onError={() => show(false)}
+      >
+        <source src={`/barber-cut.${layout}.mp4`} type="video/mp4" />
+        <source src={`/barber-cut.${layout}.webm`} type="video/webm" />
+      </video>
+      <button
+        type="button"
+        onClick={dismiss}
+        aria-label="Omitir transición de Barbería"
+      >
+        Omitir
+      </button>
     </div>
   );
 }

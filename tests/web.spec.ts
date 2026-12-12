@@ -304,3 +304,48 @@ test("El botón Barbería muestra tijeras aunque falle el video y permite repeti
     await expect(mark).toHaveCount(0);
   }
 });
+
+for (const [layout, width, height] of [
+  ["mobile", 390, 844],
+  ["desktop", 1440, 900],
+] as const) {
+  test(
+    "El toque muestra fotogramas distintos en " + layout,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: "Barbería", exact: true }).click();
+      const video = page.locator(".barber-cut video");
+      await expect(video).toHaveCSS("opacity", "1");
+      const result = await video.evaluate(async (el: HTMLVideoElement) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 96;
+        canvas.height = 96;
+        const ctx = canvas.getContext("2d")!;
+        const capture = () => {
+          ctx.drawImage(el, 0, 0, 96, 96);
+          return canvas.toDataURL();
+        };
+        const first = capture();
+        const start = el.currentTime;
+        await new Promise<void>((resolve) => {
+          const check = () =>
+            el.currentTime - start > 0.75
+              ? resolve()
+              : el.requestVideoFrameCallback(check);
+          el.requestVideoFrameCallback(check);
+        });
+        return {
+          src: el.currentSrc,
+          changed: capture() !== first,
+          portrait: el.videoHeight > el.videoWidth,
+        };
+      });
+      expect(result.src).toContain("barber-cut." + layout + ".");
+      expect(result.changed).toBe(true);
+      expect(result.portrait).toBe(layout === "mobile");
+      await expect(video).toHaveCount(0);
+    },
+  );
+}
