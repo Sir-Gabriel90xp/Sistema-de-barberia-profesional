@@ -12,9 +12,14 @@ for (const width of [390, 1440])
     await page.getByLabel("Cambiar tema").click();
     await expect(page.locator("main")).not.toHaveClass("light");
     await page.getByRole("button", { name: "Tienda" }).click();
-    await expect(page.locator("h2")).toHaveText("Tienda");
+    await expect(
+      page.getByRole("heading", { name: "Tienda", exact: true }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Mi negocio" }).click();
-    await expect(page.getByText("Tu cuenta")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Tu cuenta", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".partners li")).toHaveCount(6);
     expect(errors).toEqual([]);
   });
 test("API rechaza fechas y UUID inválidos", async ({ request }) => {
@@ -99,9 +104,14 @@ test("Explorar especialidades desde fotos y buscar sin acentos", async ({
   await page.getByRole("searchbox").fill("pizzeria");
   await page.getByRole("button", { name: "Pizzería", exact: true }).click();
   await expect(page.locator("h1")).toContainText("Pizzería");
-  await page.getByLabel("Municipio", { exact: true }).selectOption("");
+  await page
+    .getByRole("button", { name: "Municipio actual: Bayaguana" })
+    .click();
+  await page.getByRole("button", { name: "Todos los municipios" }).click();
   await page.reload({ waitUntil: "networkidle" });
-  await expect(page.getByLabel("Municipio", { exact: true })).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: "Municipio actual: Todo el país" }),
+  ).toBeVisible();
 });
 test("Carrusel de categorías con flechas", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -111,4 +121,54 @@ test("Carrusel de categorías con flechas", async ({ page }) => {
   await expect
     .poll(() => rail.evaluate((el) => el.scrollLeft))
     .toBeGreaterThan(10);
+});
+test("Ocho comercios temporales con pedidos y reservas aislados", async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET") writes.push(r.url());
+  });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+  const links = await page
+    .locator(".samples a")
+    .evaluateAll((nodes) => nodes.map((n) => (n as HTMLAnchorElement).href));
+  expect(new Set(links).size).toBe(8);
+  for (const link of links) {
+    await page.goto(link);
+    await expect(page.locator(".demo-tag")).toBeVisible();
+    await expect(page.locator(".dish").first()).toBeVisible();
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(375);
+    await page.locator(".dish").first().click();
+    await page.locator(".cart-jump").click();
+    const time = page.getByLabel("Horario de prueba");
+    if (await time.count()) await time.selectOption({ index: 1 });
+    await page.getByRole("button", { name: /Simular/ }).click();
+    await expect(page.getByText("Simulación completada")).toBeVisible();
+  }
+  expect(writes).toEqual([]);
+});
+test("La Casa del suager permite filtrar y recalcular el carrito", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:3100/?demo=food");
+  await expect(page.locator(".store-title h1")).toHaveText(
+    "La Casa del suager",
+  );
+  await page.getByRole("button", { name: "Bebidas", exact: true }).click();
+  await expect(page.locator(".dish")).toHaveCount(2);
+  await page.getByLabel("Buscar en este comercio").fill("cafe");
+  await expect(page.locator(".dish")).toHaveCount(1);
+  await page.locator(".dish").click();
+  await page.getByLabel(/^Sumar/).click();
+  await expect(page.locator(".basket form")).toContainText("RD$ 150");
+  await page.getByLabel(/^Quitar/).click();
+  await expect(page.locator(".basket form")).toContainText("RD$ 75");
+  await page.getByRole("button", { name: "Vaciar" }).click();
+  await expect(page.getByText("Tu pedido está vacío")).toBeVisible();
+  await page.getByRole("button", { name: "Volver", exact: true }).click();
+  await expect(page.locator(".samples a")).toHaveCount(8);
 });

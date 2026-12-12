@@ -160,13 +160,6 @@ header .row .primary {
 .place svg {
   flex: none;
 }
-.place select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-  height: 100%;
-}
 .finder {
   margin: auto;
   flex: 1;
@@ -656,5 +649,439 @@ details form {
   .rail button:hover img,
   .directory button:hover img {
     transform: none;
+  }
+}
+.samples {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 16px;
+  margin: 22px 0 32px;
+}
+.samples .cover {
+  position: relative;
+}
+.samples small,
+.dish small,
+.demo-tag {
+  background: #ffe664;
+  color: #211929;
+  display: inline-block;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 18px;
+  font-weight: 900;
+  width: fit-content;
+}
+.samples small {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+.samples a:hover img {
+  transform: scale(1.045);
+}
+.samples strong,
+.samples span {
+  display: block;
+}
+.samples strong {
+  font-size: 17px;
+  font-weight: 900;
+  margin: 9px 0 2px;
+}
+.samples span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.store-photo {
+  background-size: cover;
+  background-position: center;
+  height: clamp(145px, 17vw, 230px);
+  border-radius: 18px;
+  padding: 14px;
+}
+.store-photo button,
+.shop-tools button,
+.shop-tabs button,
+.cart-jump {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+}
+.store-title {
+  display: flex;
+  align-items: start;
+  gap: 18px;
+  background: var(--bg);
+  margin-top: -14px;
+  border-radius: 15px;
+  padding: 10px 22px 22px;
+  border-bottom: 1px solid var(--edge);
+}
+.store-title h1 {
+  margin: 0;
+  line-height: 1.2;
+}
+.store-title p {
+  font-size: 14px;
+  margin: 5px 0 8px;
+}
+.monogram {
+  margin-top: -44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #202033;
+  color: #ffeb78;
+  font-size: 38px;
+  font-weight: 1000;
+  font-style: italic;
+  letter-spacing: -3px;
+  border: 6px solid var(--bg);
+  width: 106px;
+  height: 106px;
+  border-radius: 24px;
+  box-shadow: 0 4px 12px #0002;
+}
+.shop-tools {
+  padding: 14px 0;
+}
+.shop-tools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border-radius: 32px;
+  padding: 0 14px;
+  flex: 1;
+  max-width: 510px;
+}
+.shop-tools input {
+  background: none;
+  border: 0;
+  padding-inline: 2px;
+}
+.shop-tools button {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.shop-tabs {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  background: var(--bg);
+  padding: 10px 0;
+  margin: 0;
+  border-bottom: 1px solid var(--edge);
+}
+.order-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
+  align-items: start;
+}
+#offerings {
+  scroll-margin-top: 64px;
+  min-width: 0;
+}
+#offerings section {
+  padding: 0 0 12px;
+}
+#offerings h2,
+.basket h2 {
+  font-size: 19px;
+}
+.dishes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.dish {
+  display: flex;
+  text-align: left;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--bg);
+  position: relative;
+  padding: 13px;
+  min-height: 146px;
+}
+.dish:hover {
+  box-shadow: 0 5px 15px #0001;
+  border-color: var(--accent);
+}
+.dish > span {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dish strong {
+  font-size: 16px;
+  line-height: 1.2;
+  font-weight: 850;
+}
+.dish span span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.dish b {
+  margin-top: auto;
+  font-weight: 900;
+}
+.dish img {
+  width: 32%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 11px;
+}
+.dish i {
+  position: absolute;
+  right: 9px;
+  bottom: 10px;
+  background: var(--red);
+  color: white;
+  border: 3px solid var(--bg);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+}
+.basket {
+  position: sticky;
+  top: 80px;
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  background: var(--bg);
+  padding: 18px;
+  margin-top: 25px;
+  border-radius: 14px;
+}
+.basket h2 {
+  margin: 0 0 12px;
+}
+.basket-empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 20px 0;
+  font-size: 14px;
+}
+.basket-empty svg {
+  margin-bottom: 14px;
+  color: var(--muted);
+}
+.entry {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--edge);
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.entry button {
+  display: inline-grid;
+  place-items: center;
+  padding: 8px;
+  border-radius: 50%;
+  margin: 5px 0;
+}
+.cart-jump {
+  display: none;
+}
+.storefront footer {
+  margin-top: 50px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  background: var(--red);
+  padding: 32px 20px;
+  color: white;
+  border-radius: 14px;
+  font-size: 14px;
+}
+.storefront footer a:hover {
+  text-decoration: underline;
+}
+.place {
+  text-align: left;
+  font-weight: 500;
+}
+.location {
+  margin: auto;
+  border: 0;
+  background: var(--bg);
+  color: var(--ink);
+  width: min(92vw, 480px);
+  padding: 22px;
+  border-radius: 18px;
+  max-height: 80dvh;
+}
+.location::backdrop {
+  background: #13112299;
+}
+header .location button {
+  width: 100%;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--edge);
+  text-align: left;
+}
+.location button:hover {
+  color: var(--accent);
+}
+.location input {
+  background: var(--surface);
+  border-radius: 25px;
+}
+.partner-banner {
+  display: grid;
+  grid-template-columns: 1fr minmax(310px, 400px);
+  align-items: center;
+  gap: 32px;
+  padding: 5%;
+  background:
+    linear-gradient(90deg, #141423ed, #14142366),
+    url(/catalog/shopping.webp) center/cover;
+  border-radius: 20px;
+}
+.partner-banner h1 {
+  font-size: clamp(32px, 4vw, 56px);
+  color: white;
+  line-height: 1.1;
+}
+.partner-banner > div p {
+  color: white;
+  font-size: 18px;
+}
+.partner-banner article {
+  width: 100%;
+  margin: 0 !important;
+  background: var(--bg);
+}
+.partner-banner h2 {
+  margin: 0 0 14px;
+}
+.partners > h2 {
+  text-align: center;
+  margin: 32px 0 20px;
+}
+.partners ol {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
+  margin-bottom: 36px;
+}
+.partners li {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  text-align: center;
+  font-weight: 750;
+}
+.partners li svg {
+  color: var(--red);
+}
+.partners li small {
+  color: var(--muted);
+}
+@media (max-width: 1020px) {
+  .dishes {
+    grid-template-columns: 1fr;
+  }
+  .dish img {
+    width: 104px;
+  }
+  .samples {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .samples {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 10px;
+    margin: 14px 0;
+  }
+  .samples strong {
+    font-size: 15px;
+  }
+  .samples span {
+    font-size: 12px;
+  }
+  .samples small {
+    font-size: 10px;
+    padding: 3px 7px;
+    top: 6px;
+    left: 6px;
+  }
+  .storefront {
+    padding-top: 0;
+  }
+  .store-title {
+    padding: 10px 6px 16px;
+    gap: 10px;
+  }
+  .store-title h1 {
+    font-size: 21px;
+  }
+  .monogram {
+    width: 74px;
+    height: 74px;
+    font-size: 26px;
+    border-width: 4px;
+    border-radius: 16px;
+    margin-top: -32px;
+  }
+  .shop-tools {
+    gap: 6px;
+  }
+  .shop-tools button {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .shop-tools input {
+    font-size: 14px;
+  }
+  .shop-tabs {
+    margin-right: 0;
+    padding-right: 0;
+  }
+  .order-layout {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .basket {
+    position: static;
+    max-height: none;
+    scroll-margin-bottom: 150px;
+  }
+  .cart-jump {
+    display: flex;
+    margin: 0 auto;
+    position: sticky;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    box-shadow: 0 4px 15px #0003;
+    z-index: 4;
+  }
+  .partner-banner {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .partners ol {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 800px) {
+  .storefront:has(.cart-jump) .basket {
+    padding-bottom: 68px;
+  }
+  .place {
+    min-width: 0;
   }
 }

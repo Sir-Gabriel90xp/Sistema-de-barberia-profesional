@@ -31,3 +31,11 @@ Compilación de producción y ocho pruebas de Chromium, incluida una comprobaci�
 Se sustituyó la portada 3D por un explorador con municipio y búsqueda en la cabecera, navegación inferior en móvil, ocho sectores y carruseles de especialidades. El tema predeterminado es claro. Las fotografías de categoría son ilustrativas y se sirven en WebP desde el proyecto (PHOTOS.md). El directorio toma los negocios y las valoraciones de los registros publicados. La selección de Barbería conserva BarberGo dentro de Belleza.
 
 Compilación y ocho pruebas en Chromium aprobadas, incluyendo navegación con memoria declarada de 2 GB, fotos, búsqueda sin acentos, municipio persistente y carruseles. El entorno local no tiene credenciales de Supabase.
+
+## Pruebas de La Casa del suager
+
+Ocho fichas temporales en Bayaguana, una por sector, con accesos desde Explorar y Tienda. La dirección /?demo=food abre el restaurante. Los demás códigos son market, beauty, motor, home, shopping, fun y community. Los precios, las fotos y los horarios son ilustrativos. Las simulaciones solo viven en memoria y no crean cuentas, pedidos, reservas, pagos ni registros de inventario.
+
+Para retirar todas las fichas y desactivar sus enlaces, compilar y desplegar con NEXT_PUBLIC_HIDE_DEMOS=true. Los datos están aislados en apps/web/app/demos.ts. No se requiere limpieza de PostgreSQL.
+
+El selector de municipio puede sugerir un centro urbano próximo con permiso del navegador. Se calcula en el dispositivo y requiere confirmar el municipio. Mi negocio incluye la guía para empezar y conserva el alta autenticada.

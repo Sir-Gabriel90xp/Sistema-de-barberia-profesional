@@ -1,9 +1,11 @@
 "use client";
+import { demos } from "./demos";
+import { DemoStore, Samples, StoreBanner } from "./Storefront";
+import { Partners, LocationPicker } from "./Partners";
 import initialWorlds from "./worlds.json";
 import { useState, useEffect, FormEvent } from "react";
 import { Browse, normalize, photo } from "./Browse";
 import {
-  ChevronDown,
   Search,
   Compass,
   ShoppingBag,
@@ -109,6 +111,12 @@ function Position({ receipt }: { receipt: string }) {
   return q.data ? <p>Posición en la fila · {q.data}</p> : null;
 }
 function App() {
+  const [demoCode, preview] = useState("");
+  const [inside, searchShop] = useState("");
+  useEffect(() => {
+    preview(new URLSearchParams(location.search).get("demo") || "");
+  }, []);
+  const demo = demos.find((d) => d.code === demoCode);
   const [uid, user] = useState(""),
     [tab, go] = useState(0),
     [light, theme] = useState(true),
@@ -215,6 +223,13 @@ function App() {
     },
   });
   function navigate(n: number) {
+    if (demoCode) {
+      preview("");
+      const url = new URL(location.href);
+      url.searchParams.delete("demo");
+      history.replaceState(history.state, "", url);
+    }
+    searchShop("");
     go(n);
     choose("");
     pick("");
@@ -279,7 +294,7 @@ function App() {
                     options: { emailRedirectTo: window.location.origin },
                   })
                 : await db!.auth.signInWithPassword({ email, password });
-              if (r.data.session) navigate(0);
+              if (r.data.session) navigate(tab === 3 ? 3 : 0);
               return r;
             },
             signup
@@ -437,7 +452,21 @@ function App() {
       });
     });
   }
-  const browsing = tab < 2 && !shop;
+  const browsing = tab < 2 && !shop && !demo;
+  const samples = demos.filter(
+    (d) =>
+      !fav &&
+      (!city || city === "Bayaguana") &&
+      active.some((w) => w.code === d.code) &&
+      (!current || d.code === world) &&
+      (!type || d.specialty === type) &&
+      normalize(
+        [d.name, d.specialty, ...d.lines.map((l) => l[1])].join(" "),
+      ).includes(normalize(search)),
+  );
+  const shopItems = items.filter(
+    (i) => i.shop === selected && normalize(i.name).includes(normalize(inside)),
+  );
   const all = !current && !fav;
   const products =
     tab === 1
@@ -458,29 +487,7 @@ function App() {
         </button>
         {browsing && (
           <>
-            <label className="place">
-              <MapPin size={21} />
-              <span>
-                Explorar en<b>{city || "Todo el país"}</b>
-              </span>
-              <ChevronDown size={16} />
-              <select
-                aria-label="Municipio"
-                value={city}
-                onChange={(e) => {
-                  locate(e.target.value);
-                  localStorage.municipio = e.target.value;
-                }}
-              >
-                <option value="">Todos los municipios</option>
-                {city && !cities.some((c) => c.name === city) && (
-                  <option>{city}</option>
-                )}
-                {cities.map((c) => (
-                  <option key={c.name}>{c.name}</option>
-                ))}
-              </select>
-            </label>
+            <LocationPicker city={city} cities={cities} choose={locate} />
             <form
               className="finder"
               role="search"
@@ -612,19 +619,23 @@ function App() {
           {msg} <button onClick={() => say("")}>Cerrar</button>
         </aside>
       )}
-      {!db && (
+      {!demo && !db && (
         <aside>
           El servicio de reservas está sin conexión. Falta configurar Supabase.
         </aside>
       )}
-      {catalog.isError && (
+      {!demo && catalog.isError && (
         <aside>
           No se pudo cargar el catálogo.{" "}
           <button onClick={() => catalog.refetch()}>Reintentar</button>
         </aside>
       )}
-      {catalog.isLoading && <p>Cargando catálogo…</p>}
-      {tab >= 2 && !uid ? (
+      {!demo && catalog.isLoading && <p>Cargando catálogo…</p>}
+      {demo ? (
+        <DemoStore key={demo.code} store={demo} back={() => navigate(0)} />
+      ) : tab === 3 && !uid ? (
+        <Partners>{login}</Partners>
+      ) : tab >= 2 && !uid ? (
         login
       ) : tab === 0 && !shop ? (
         <section id="results" key={world + type}>
@@ -689,7 +700,9 @@ function App() {
               })}
             </div>
           )}
+          {!!samples.length && <Samples list={samples} />}
           {!visible.length &&
+            !samples.length &&
             db &&
             catalog.isSuccess &&
             (!all || search.trim()) && (
@@ -720,6 +733,7 @@ function App() {
           {all &&
             !search.trim() &&
             !visible.length &&
+            !samples.length &&
             db &&
             catalog.isSuccess && (
               <p>
@@ -743,9 +757,23 @@ function App() {
         </section>
       ) : tab === 0 && shop ? (
         <section className="shop" key={shop.id}>
-          <button onClick={() => navigate(0)}>← Volver</button>
-          <h2>{shop.name}</h2>
-          <small>{shop.specialty}</small>
+          <StoreBanner
+            name={shop.name}
+            cover={photo(shop.specialty, shop.world)}
+            back={() => navigate(0)}
+          >
+            <p>
+              {shop.specialty} · {shop.city}
+            </p>
+          </StoreBanner>
+          <input
+            type="search"
+            placeholder="Buscar en este comercio"
+            aria-label="Buscar en este comercio"
+            value={inside}
+            onChange={(e) => searchShop(e.target.value)}
+          />
+          {inside && !shopItems.length && <p>Sin resultados.</p>}
           <p>{shop.description}</p>
           {uid ? (
             <Request shop={shop.id} />
@@ -755,8 +783,8 @@ function App() {
             </button>
           )}
           <div className="tiles">
-            {items
-              .filter((i) => i.shop === selected && !i.minutes)
+            {shopItems
+              .filter((i) => !i.minutes)
               .map((i) => (
                 <article key={i.id}>
                   <h3>{i.name}</h3>
@@ -797,8 +825,8 @@ function App() {
           )}
           <h2>Servicios</h2>
           <div className="tiles">
-            {items
-              .filter((i) => i.shop === selected && i.minutes)
+            {shopItems
+              .filter((i) => i.minutes)
               .map((i) => (
                 <article key={i.id}>
                   <h3>{i.name}</h3>
@@ -917,7 +945,8 @@ function App() {
             Tienda
           </h2>
           <p>Recoge y paga en el negocio.</p>
-          {catalog.isSuccess && !products.length && (
+          {!!samples.length && <Samples list={samples} />}
+          {catalog.isSuccess && !products.length && !samples.length && (
             <p>No hay productos para esta selección.</p>
           )}
           <div className="tiles">
@@ -953,10 +982,6 @@ function App() {
               </article>
             ))}
           </div>
-          {db &&
-            !items.some(
-              (i) => !i.minutes && visible.some((s) => s.id === i.shop),
-            ) && <p>Todavía no hay productos publicados.</p>}
         </>
       ) : tab === 2 ? (
         <>
