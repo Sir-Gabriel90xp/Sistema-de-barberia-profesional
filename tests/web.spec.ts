@@ -173,45 +173,39 @@ test("La Casa del suager permite filtrar y recalcular el carrito", async ({
   await expect(page.locator(".samples a")).toHaveCount(9);
 });
 
-test("Barbería reproduce al entrar, salir y volver de inmediato", async ({
+test("Solo reproduce al entrar en Barbería y espera diez segundos tras omitir", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+  const barber = page.getByRole("button", { name: "Barbería", exact: true });
+  const beauty = page.getByRole("button", { name: "Belleza", exact: true });
+  const clip = page.locator(".barber-cut");
   const skip = page.getByRole("button", {
     name: "Omitir transición de Barbería",
   });
-  const playing = page.locator('.barber-cut[data-playing="true"]');
-  await page.getByRole("button", { name: "Belleza", exact: true }).click();
-  await expect(page.locator("video")).toHaveCount(0);
-  for (const direction of ["enter", "exit", "enter"]) {
-    await page
-      .getByRole("button", {
-        name: direction === "exit" ? "Belleza" : "Barbería",
-        exact: true,
-      })
-      .click();
-    await expect(playing).toHaveAttribute("data-direction", direction);
-    await expect
-      .poll(() =>
-        page
-          .locator("video")
-          .evaluate((v) => (v as HTMLVideoElement).currentTime),
-      )
-      .toBeGreaterThan(0.05);
-    await skip.click();
-    await expect(page.locator("video")).toHaveCount(0);
-  }
+  await barber.click();
+  await expect(clip).toHaveAttribute("data-playing", "true");
+  await expect(clip.locator("video")).toHaveCount(1);
+  await expect(clip.locator("svg")).toHaveCount(0);
+  await skip.click();
+  await beauty.click();
+  await expect(clip).toHaveCount(0);
+  await barber.click();
+  await expect(page.locator("h1")).toContainText("Barberías");
+  await expect(clip).toHaveCount(0);
+  await page.waitForTimeout(10100);
+  await barber.click();
+  await expect(clip).toHaveCount(0);
   await page.locator('.samples a[href="?demo=barber"]').click();
   await expect(page.locator(".demo-tag")).toBeVisible();
-  await expect(page.locator("video")).toHaveCount(0);
+  await expect(clip).toHaveCount(0);
   await page.locator('footer a[href="?demo=food"]').click();
-  await expect(playing).toHaveAttribute("data-direction", "exit");
-  await expect(page.locator("video")).toHaveCount(0, { timeout: 5000 });
+  await expect(clip).toHaveCount(0);
   await page.goBack();
-  await expect(playing).toHaveAttribute("data-direction", "enter");
+  await expect(skip).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator("video")).toHaveCount(0);
+  await expect(clip).toHaveCount(0);
 });
 test("Barbería respeta movimiento reducido y no pide el video", async ({
   page,
@@ -288,23 +282,16 @@ for (const width of [375, 1440]) {
   );
 }
 
-test("El botón Barbería muestra tijeras aunque falle el video y permite repetir", async ({
+test("Si falla el video, la categoría sigue disponible sin otra animación", async ({
   page,
 }) => {
   await page.route("**/barber-cut.*", (route) => route.abort());
   await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
-  const tile = page.getByRole("button", { name: "Barbería", exact: true });
-  const mark = page.locator(".cut-mark");
-  for (let i = 0; i < 2; i++) {
-    await tile.click();
-    await expect(mark).toBeVisible();
-    await expect(mark.locator("svg")).toBeVisible();
-    await expect(page.locator(".barber-cut")).toHaveCSS("opacity", "1");
-    if (!i) await page.getByText("Omitir", { exact: true }).click();
-    await expect(mark).toHaveCount(0);
-  }
+  await page.getByRole("button", { name: "Barbería", exact: true }).click();
+  await expect(page.locator(".cut-mark")).toHaveCount(0);
+  await expect(page.locator(".barber-cut")).toHaveCount(0);
+  await expect(page.locator("h1")).toContainText("Barberías");
 });
-
 for (const [layout, width, height] of [
   ["mobile", 390, 844],
   ["desktop", 1440, 900],
@@ -317,7 +304,12 @@ for (const [layout, width, height] of [
       await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
       await page.getByRole("button", { name: "Barbería", exact: true }).click();
       const video = page.locator(".barber-cut video");
-      await expect(video).toHaveCSS("opacity", "1");
+      await expect(page.locator(".barber-cut")).toHaveAttribute(
+        "data-playing",
+        "true",
+      );
+      await expect(video).toHaveCSS("object-fit", "cover");
+      expect(await video.boundingBox()).toEqual({ x: 0, y: 0, width, height });
       const result = await video.evaluate(async (el: HTMLVideoElement) => {
         const canvas = document.createElement("canvas");
         canvas.width = 96;

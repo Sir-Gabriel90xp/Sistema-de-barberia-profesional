@@ -467,7 +467,7 @@ function App() {
       ).includes(normalize(search)),
   );
   function selectSector(code: string, specialty = "") {
-    if (barber || code === "barber") setBarberPress((n) => n + 1);
+    if (code === "barber") setBarberPress((n) => n + 1);
     setWorld(code);
     setType(code === "barber" ? "" : specialty);
     find("");

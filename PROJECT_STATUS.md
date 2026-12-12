@@ -57,3 +57,7 @@ Cada pulsación de la tarjeta inicia el corte, incluso si el sector sigue selecc
 ## Videos de Barbería para móvil y PC
 
 El botón usa los dos clips en blanco y negro aportados por el usuario, en vertical u horizontal según la ventana. Se conserva el encuadre original y la duración de 3 segundos a 24 fps. Cada versión tiene MP4 y WebM sin audio a 720p. Las rutas antiguas siguen disponibles para clientes con la versión anterior. El toque explícito reproduce la transición incluso con movimiento reducido. Los enlaces automáticos respetan esa preferencia. La reproducción se puede omitir.
+
+## Entrada única de Barbería
+
+Solo se reproduce el clip de la orientación correspondiente al entrar. La salida y los toques en la tarjeta activa no reproducen nada. Al terminar u omitir se esperan 10 segundos dentro de la página antes de permitir otra reproducción. La navegación sigue disponible. Se eliminó la introducción SVG. El video cubre la ventana con recorte centrado.

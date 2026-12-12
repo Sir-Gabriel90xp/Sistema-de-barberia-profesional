@@ -10,6 +10,6 @@ Las pruebas de transición comprueban avance del video, entrada, salida, reentra
 
 A 375 y 1440 px se comprueba la separación de Barbería y Belleza, la paleta en la ficha y la recuperación del tema al salir.
 
-Se bloquean MP4 y WebM en una prueba para comprobar las tijeras de respaldo y la repetición al volver a pulsar la tarjeta activa.
+Al bloquear MP4 y WebM se verifica que el directorio siga disponible sin otra animación. Se comprueba que la salida y los toques repetidos no reproduzcan el clip, que se respete la espera de 10 segundos y que el video cubra la ventana en ambas orientaciones.
 
 Se prueba la pulsación explícita en ambas orientaciones con movimiento reducido. Se verifican el archivo elegido, la orientación y dos fotogramas decodificados distintos separados por más de 750 ms.
