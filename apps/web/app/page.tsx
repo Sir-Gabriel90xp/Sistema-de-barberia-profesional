@@ -1,4 +1,5 @@
 "use client";
+import { BarberTransition } from "./BarberTransition";
 import { demos } from "./demos";
 import { DemoStore, Samples, StoreBanner } from "./Storefront";
 import { Partners, LocationPicker } from "./Partners";
@@ -114,7 +115,12 @@ function App() {
   const [demoCode, preview] = useState("");
   const [inside, searchShop] = useState("");
   useEffect(() => {
-    preview(new URLSearchParams(location.search).get("demo") || "");
+    function syncDemo() {
+      preview(new URLSearchParams(location.search).get("demo") || "");
+    }
+    syncDemo();
+    window.addEventListener("popstate", syncDemo);
+    return () => window.removeEventListener("popstate", syncDemo);
   }, []);
   const demo = demos.find((d) => d.code === demoCode);
   const [uid, user] = useState(""),
@@ -222,6 +228,13 @@ function App() {
       return (await r.json()) as { slot: string }[];
     },
   });
+  function openDemo(code: string) {
+    const url = new URL(location.href);
+    url.searchParams.set("demo", code);
+    window.history.pushState(null, "", url);
+    preview(code);
+    window.scrollTo(0, 0);
+  }
   function navigate(n: number) {
     if (demoCode) {
       preview("");
@@ -474,6 +487,15 @@ function App() {
       : [];
   return (
     <main className={light ? "light" : ""}>
+      <BarberTransition
+        inside={
+          demo
+            ? demo.specialty === "Barbería"
+            : shop
+              ? shop.specialty === "Barbería"
+              : tab < 2 && barber
+        }
+      />
       <header>
         <button
           className="logo"
@@ -632,7 +654,12 @@ function App() {
       )}
       {!demo && catalog.isLoading && <p>Cargando catálogo…</p>}
       {demo ? (
-        <DemoStore key={demo.code} store={demo} back={() => navigate(0)} />
+        <DemoStore
+          openDemo={openDemo}
+          key={demo.code}
+          store={demo}
+          back={() => navigate(0)}
+        />
       ) : tab === 3 && !uid ? (
         <Partners>{login}</Partners>
       ) : tab >= 2 && !uid ? (
@@ -700,7 +727,7 @@ function App() {
               })}
             </div>
           )}
-          {!!samples.length && <Samples list={samples} />}
+          {!!samples.length && <Samples list={samples} openDemo={openDemo} />}
           {!visible.length &&
             !samples.length &&
             db &&
@@ -945,7 +972,7 @@ function App() {
             Tienda
           </h2>
           <p>Recoge y paga en el negocio.</p>
-          {!!samples.length && <Samples list={samples} />}
+          {!!samples.length && <Samples list={samples} openDemo={openDemo} />}
           {catalog.isSuccess && !products.length && !samples.length && (
             <p>No hay productos para esta selección.</p>
           )}

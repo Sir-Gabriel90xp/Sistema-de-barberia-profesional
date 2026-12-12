@@ -1085,3 +1085,48 @@ header .location button {
     min-width: 0;
   }
 }
+.barber-cut {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: black;
+  opacity: 0;
+  pointer-events: none;
+}
+.barber-cut[data-playing="true"] {
+  opacity: 1;
+  pointer-events: auto;
+  animation: cut-appear 0.12s ease-out;
+}
+.barber-cut video {
+  width: min(100vw, 100dvh);
+  height: min(100vw, 100dvh);
+  object-fit: contain;
+}
+.barber-cut button {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  color: white;
+  background: #171717;
+  border: 1px solid #ffffff55;
+  border-radius: 40px;
+  padding: 10px 21px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+@keyframes cut-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barber-cut {
+    display: none;
+  }
+}

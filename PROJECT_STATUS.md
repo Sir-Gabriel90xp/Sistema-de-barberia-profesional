@@ -39,3 +39,7 @@ Ocho fichas temporales en Bayaguana, una por sector, con accesos desde Explorar 
 Para retirar todas las fichas y desactivar sus enlaces, compilar y desplegar con NEXT_PUBLIC_HIDE_DEMOS=true. Los datos están aislados en apps/web/app/demos.ts. No se requiere limpieza de PostgreSQL.
 
 El selector de municipio puede sugerir un centro urbano próximo con permiso del navegador. Se calcula en el dispositivo y requiere confirmar el municipio. Mi negocio incluye la guía para empezar y conserva el alta autenticada.
+
+## Transición de Barbería
+
+Al entrar en Barbería o salir hacia otro apartado se reproduce el clip CercaGoBarber de tres segundos, sin audio. El centro del video se conserva en un recorte cuadrado para evitar bandas verticales en escritorio. Se sirve MP4 con alternativa WebM solo al activar la transición. Se puede omitir con el botón o Escape. No hay intervalo de espera entre reproducciones. Pasar del filtro de barberías a un local del mismo tipo mantiene el apartado activo. La preferencia del sistema de reducir movimiento desactiva la descarga.

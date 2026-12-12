@@ -5,3 +5,5 @@ Sigue README.md para instalar y ejecutar las pruebas. La prueba PostgreSQL usa u
 Playwright verifica navegación a 390 y 1440 px, rechazo de parámetros inválidos, selección de mundos a 375 px y manifiesto con iconos. El navegador de pruebas se puede especificar con CHROMIUM_PATH. La verificación contra Supabase se limita a consultas de lectura, configuración y permisos anónimos. Los datos de prueba se crean solo en PostgreSQL local.
 
 Con las fichas temporales habilitadas, las pruebas recorren los ocho enlaces a 375 px, completan simulaciones sin solicitudes de escritura y verifican el total del carrito. También cubren el diálogo de municipio y los seis pasos de Mi negocio.
+
+Las pruebas de transición comprueban avance del video, entrada, salida, reentrada inmediata, omisión, fin natural y regreso mediante el historial. También verifican que no se solicite el archivo si está activo el movimiento reducido.

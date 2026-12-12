@@ -54,23 +54,47 @@ export function StoreBanner({
     </>
   );
 }
-export function Samples({ list }: { list: Demo[] }) {
+type DemoNavigation = { openDemo: (code: string) => void };
+function DemoLink({
+  code,
+  openDemo,
+  children,
+}: DemoNavigation & { code: string; children: ReactNode }) {
+  return (
+    <a
+      href={"?demo=" + code}
+      onClick={(e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0)
+          return;
+        e.preventDefault();
+        openDemo(code);
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+export function Samples({ list, openDemo }: DemoNavigation & { list: Demo[] }) {
   return (
     <div className="samples">
       {list.map((d) => (
-        <a key={d.code} href={"?demo=" + d.code}>
+        <DemoLink key={d.code} code={d.code} openDemo={openDemo}>
           <div className="cover">
             <img alt="" src={"/catalog/" + d.cover + ".webp"} />
             <small>Prueba</small>
           </div>
           <strong>{d.name}</strong>
           <span>{d.specialty} · Bayaguana</span>
-        </a>
+        </DemoLink>
       ))}
     </div>
   );
 }
-export function DemoStore({ store, back }: { store: Demo; back: () => void }) {
+export function DemoStore({
+  store,
+  back,
+  openDemo,
+}: DemoNavigation & { store: Demo; back: () => void }) {
   const [query, setQuery] = useState(""),
     [category, setCategory] = useState(""),
     [cart, setCart] = useState<Record<number, number>>({}),
@@ -289,9 +313,9 @@ export function DemoStore({ store, back }: { store: Demo; back: () => void }) {
         {demos
           .filter((d) => d !== store)
           .map((d) => (
-            <a key={d.code} href={"?demo=" + d.code}>
+            <DemoLink key={d.code} code={d.code} openDemo={openDemo}>
               {d.specialty}
-            </a>
+            </DemoLink>
           ))}
       </footer>
     </section>

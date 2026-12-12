@@ -172,3 +172,60 @@ test("La Casa del suager permite filtrar y recalcular el carrito", async ({
   await page.getByRole("button", { name: "Volver", exact: true }).click();
   await expect(page.locator(".samples a")).toHaveCount(8);
 });
+
+test("Barbería reproduce al entrar, salir y volver de inmediato", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+  const skip = page.getByRole("button", {
+    name: "Omitir transición de Barbería",
+  });
+  const playing = page.locator('.barber-cut[data-playing="true"]');
+  await page.getByRole("button", { name: "Belleza", exact: true }).click();
+  await expect(page.locator("video")).toHaveCount(0);
+  for (const direction of ["enter", "exit", "enter"]) {
+    await page
+      .getByRole("button", {
+        name: direction === "exit" ? "Todos" : "Barbería",
+        exact: true,
+      })
+      .click();
+    await expect(playing).toHaveAttribute("data-direction", direction);
+    await expect
+      .poll(() =>
+        page
+          .locator("video")
+          .evaluate((v) => (v as HTMLVideoElement).currentTime),
+      )
+      .toBeGreaterThan(0.05);
+    await skip.click();
+    await expect(page.locator("video")).toHaveCount(0);
+  }
+  await page.locator('.samples a[href="?demo=beauty"]').click();
+  await expect(page.locator(".demo-tag")).toBeVisible();
+  await expect(page.locator("video")).toHaveCount(0);
+  await page.locator('footer a[href="?demo=food"]').click();
+  await expect(playing).toHaveAttribute("data-direction", "exit");
+  await expect(page.locator("video")).toHaveCount(0, { timeout: 5000 });
+  await page.goBack();
+  await expect(playing).toHaveAttribute("data-direction", "enter");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("video")).toHaveCount(0);
+});
+test("Barbería respeta movimiento reducido y no pide el video", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("barber-cut.")) requests.push(r.url());
+  });
+  await page.goto("http://127.0.0.1:3100/?demo=beauty", {
+    waitUntil: "networkidle",
+  });
+  await expect(page.locator(".demo-tag")).toBeVisible();
+  await page.getByRole("button", { name: "Volver", exact: true }).click();
+  await expect(page.locator(".samples")).toBeVisible();
+  expect(requests).toEqual([]);
+});
