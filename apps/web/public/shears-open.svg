@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs><g id="arms"><g transform="rotate(16 17 17)"><path d="M17 17 L5 5 Q7 11 17 17 L20 25" fill="white"/><circle cx="21" cy="28" r="4.1"/></g><g transform="rotate(-16 17 17)"><path d="M17 17 L5 5 Q7 11 17 17 L25 20" fill="white"/><circle cx="28" cy="21" r="4.1"/></g></g></defs>
+  <use href="#arms" stroke="black" stroke-width="5"/>
+  <use href="#arms" stroke="white" stroke-width="2.4"/>
+  <circle cx="17" cy="17" r="2" fill="black" stroke="white"/>
+</svg>

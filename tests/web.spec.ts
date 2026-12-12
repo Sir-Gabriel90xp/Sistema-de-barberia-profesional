@@ -341,3 +341,37 @@ for (const [layout, width, height] of [
     },
   );
 }
+
+test("Barbería deja el logo sobre la foto y corta con cada clic", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1288, height: 760 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:3100/?demo=barber", {
+    waitUntil: "networkidle",
+  });
+  const mark = page.locator(".monogram");
+  await expect(mark).toHaveText("BS");
+  expect(
+    await mark.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + 12) === el;
+    }),
+  ).toBe(true);
+  const target = page.getByRole("button", { name: "Barba", exact: true });
+  await expect(target).toHaveCSS("cursor", /shears-open/);
+  for (let i = 0; i < 2; i++) {
+    await mark.hover();
+    await page.mouse.down();
+    expect(await mark.evaluate((el) => getComputedStyle(el).cursor)).toContain(
+      "shears-closed",
+    );
+    await page.mouse.up();
+    await expect(mark).toHaveCSS("cursor", /shears-open/);
+  }
+  await target.click();
+  await expect(target).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Volver", exact: true }).click();
+  await expect(page.locator("main")).toHaveAttribute("data-barber", "false");
+  await expect(page.locator("body")).not.toHaveCSS("cursor", /shears/);
+});

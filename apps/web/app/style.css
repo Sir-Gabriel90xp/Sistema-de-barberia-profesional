@@ -710,6 +710,8 @@ details form {
   font-size: 14px;
 }
 .store-title {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: start;
   gap: 18px;
@@ -1192,5 +1194,58 @@ main[data-barber="true"] .shop-tabs button[aria-pressed="true"] {
   }
   main[data-barber="true"] header {
     gap: 7px;
+  }
+}
+
+.barber-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.barber-mark .electric-logo {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  margin-right: 4px;
+}
+@media (any-pointer: fine) {
+  body:has(main[data-barber="true"]) {
+    --shears: url("/shears-open.svg") 5 5, auto;
+    cursor: var(--shears);
+  }
+  html[data-snip] body:has(main[data-barber="true"]) {
+    --shears: url("/shears-closed.svg") 5 5, auto;
+  }
+  main[data-barber="true"]
+    :is(button:enabled, a[href], .link, select, label, [role="button"]) {
+    cursor: var(--shears);
+  }
+  main[data-barber="true"] :is(input, textarea) {
+    cursor: text;
+  }
+}
+main[data-barber="true"] :is(button:enabled, a[href]):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  main[data-barber="true"] :is(button:enabled, a[href]):hover {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+  main[data-barber="true"] .logo:hover {
+    box-shadow: none;
+    text-shadow: 0 0 12px #fff8;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  main[data-barber="true"] :is(button:enabled, a[href]) {
+    transition:
+      translate 0.18s ease,
+      box-shadow 0.18s ease,
+      background-color 0.18s ease;
+  }
+  main[data-barber="true"] :is(button:enabled, a[href]):hover {
+    translate: 0 -2px;
   }
 }

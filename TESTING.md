@@ -13,3 +13,5 @@ A 375 y 1440 px se comprueba la separación de Barbería y Belleza, la paleta en
 Al bloquear MP4 y WebM se verifica que el directorio siga disponible sin otra animación. Se comprueba que la salida y los toques repetidos no reproduzcan el clip, que se respete la espera de 10 segundos y que el video cubra la ventana en ambas orientaciones.
 
 Se prueba la pulsación explícita en ambas orientaciones con movimiento reducido. Se verifican el archivo elegido, la orientación y dos fotogramas decodificados distintos separados por más de 750 ms.
+
+En la ficha de Barbería se comprueba que la foto no tape las iniciales, el cursor cambie con dos pulsaciones, el filtro de barba funcione y el cursor normal vuelva al salir.

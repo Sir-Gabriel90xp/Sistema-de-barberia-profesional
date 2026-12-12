@@ -1,4 +1,5 @@
 "use client";
+import { BarberMark, BarberClicks } from "./BarberInteraction";
 import { BarberTransition } from "./BarberTransition";
 import { demos } from "./demos";
 import { DemoStore, Samples, StoreBanner } from "./Storefront";
@@ -7,7 +8,6 @@ import initialWorlds from "./worlds.json";
 import { useState, useEffect, FormEvent } from "react";
 import { Browse, normalize, photo } from "./Browse";
 import {
-  Scissors,
   Search,
   Compass,
   ShoppingBag,
@@ -512,6 +512,7 @@ function App() {
       : tab < 2 && barber;
   return (
     <main className={light ? "light" : ""} data-barber={inBarber}>
+      {inBarber && <BarberClicks />}
       <BarberTransition inside={inBarber} press={barberPress} />
       <header>
         <button
@@ -521,7 +522,7 @@ function App() {
             navigate(0);
           }}
         >
-          {inBarber ? <Scissors /> : <MapPin />}
+          {inBarber ? <BarberMark /> : <MapPin />}
           Cerca<strong>Go</strong>
           {inBarber && <span>Barber</span>}
         </button>

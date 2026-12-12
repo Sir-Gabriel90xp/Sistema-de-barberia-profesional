@@ -61,3 +61,7 @@ El botón usa los dos clips en blanco y negro aportados por el usuario, en verti
 ## Entrada única de Barbería
 
 Solo se reproduce el clip de la orientación correspondiente al entrar. La salida y los toques en la tarjeta activa no reproducen nada. Al terminar u omitir se esperan 10 segundos dentro de la página antes de permitir otra reproducción. La navegación sigue disponible. Se eliminó la introducción SVG. El video cubre la ventana con recorte centrado.
+
+## Interacciones de CercaGoBarber
+
+El monograma queda por delante de la foto de portada. En Barbería el cursor nativo de tijeras se cierra por 160 ms con el botón principal y los controles responden al pasar y al pulsar. Se conserva el cursor de texto en campos de escritura. El icono del encabezado incorpora ElectricLogo de React Bits, limitado a equipos de escritorio en modo completo y con WebGL 2. La versión ligera mantiene el icono SVG.
