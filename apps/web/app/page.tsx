@@ -194,6 +194,7 @@ function App() {
     .flatMap(splitBeauty);
   const current = active.find((w) => w.code === world);
   const barber = world === "barber";
+  const [barberPress, setBarberPress] = useState(0);
 
   const cities = (places.data || []).filter((p) => p.enabled);
   useEffect(() => {
@@ -466,6 +467,7 @@ function App() {
       ).includes(normalize(search)),
   );
   function selectSector(code: string, specialty = "") {
+    if (code === "barber") setBarberPress((n) => n + 1);
     setWorld(code);
     setType(code === "barber" ? "" : specialty);
     find("");
@@ -510,7 +512,7 @@ function App() {
       : tab < 2 && barber;
   return (
     <main className={light ? "light" : ""} data-barber={inBarber}>
-      <BarberTransition inside={inBarber} />
+      <BarberTransition inside={inBarber} press={barberPress} />
       <header>
         <button
           className="logo"

@@ -287,3 +287,20 @@ for (const width of [375, 1440]) {
     },
   );
 }
+
+test("El botón Barbería muestra tijeras aunque falle el video y permite repetir", async ({
+  page,
+}) => {
+  await page.route("**/barber-cut.*", (route) => route.abort());
+  await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+  const tile = page.getByRole("button", { name: "Barbería", exact: true });
+  const mark = page.locator(".cut-mark");
+  for (let i = 0; i < 2; i++) {
+    await tile.click();
+    await expect(mark).toBeVisible();
+    await expect(mark.locator("svg")).toBeVisible();
+    await expect(page.locator(".barber-cut")).toHaveCSS("opacity", "1");
+    if (!i) await page.getByText("Omitir", { exact: true }).click();
+    await expect(mark).toHaveCount(0);
+  }
+});

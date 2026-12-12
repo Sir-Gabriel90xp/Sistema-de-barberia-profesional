@@ -49,3 +49,7 @@ Al entrar en Barbería o salir hacia otro apartado se reproduce el clip CercaGoB
 La web separa Barbería de Belleza en el directorio y el registro. Los datos siguen usando la categoría Barbería del sector original en Supabase. CercaGoBarber cambia la interfaz a blanco y negro y restaura el tema anterior al salir. La transición de tijeras se reproduce en ambos sentidos sin espera entre visitas.
 
 Bayaguana incluye dos fichas de prueba separadas, ?demo=barber y ?demo=salon. El enlace anterior ?demo=beauty sigue abriendo la barbería.
+
+## Transición al pulsar Barbería
+
+Cada pulsación de la tarjeta inicia el corte, incluso si el sector sigue seleccionado. Las tijeras SVG aparecen mientras carga el video y completan la transición si falla la reproducción. Con movimiento reducido se muestra la marca fija durante medio segundo sin descargar video.

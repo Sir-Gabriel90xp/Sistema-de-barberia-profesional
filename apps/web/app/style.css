@@ -1092,13 +1092,43 @@ header .location button {
   display: grid;
   place-items: center;
   background: black;
-  opacity: 0;
-  pointer-events: none;
+  color: white;
 }
-.barber-cut[data-playing="true"] {
-  opacity: 1;
-  pointer-events: auto;
-  animation: cut-appear 0.12s ease-out;
+.cut-mark {
+  position: absolute;
+  text-align: center;
+  font-size: clamp(28px, 8vw, 60px);
+  letter-spacing: -0.05em;
+}
+.cut-mark span {
+  color: #ff3441;
+}
+.cut-mark svg {
+  display: block;
+  width: 6em;
+  margin: 0.35em auto 0;
+}
+.cut-mark g {
+  transform-origin: 108px 56px;
+  transform: rotate(var(--angle));
+  --angle: -24deg;
+}
+.cut-mark g + g {
+  --angle: 24deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cut-mark g {
+    animation: snip 0.72s ease-in-out 2;
+  }
+}
+@keyframes snip {
+  50%,
+  60% {
+    transform: rotate(0deg);
+  }
+}
+.barber-cut[data-playing="false"] video {
+  opacity: 0;
 }
 .barber-cut video {
   width: min(100vw, 100dvh);
@@ -1117,17 +1147,9 @@ header .location button {
   font-size: 14px;
   pointer-events: auto;
 }
-@keyframes cut-appear {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .barber-cut {
-    display: none;
+    pointer-events: none;
   }
 }
 
